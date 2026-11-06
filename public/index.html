@@ -495,6 +495,8 @@ body.reading .mast{min-height:44px}
 .sendbtn{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 24px;font-size:15px;border-radius:3px;box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--gold-line),0 12px 24px -14px var(--shadow)}
 .sendbtn.ok{background:linear-gradient(180deg,#3f6b3a,#2f5530);border-color:#2f5530;color:#f5ecd6;box-shadow:inset 0 0 0 2px #2f5530,inset 0 0 0 4px var(--gold-line),0 12px 24px -14px var(--shadow)}
 .sendbtn .wax{margin:-8px 0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.sendorn{margin:26px auto 0}
+.sendorn+.sendrow{margin-top:18px}
 </style>
 </head>
 <body>
@@ -1011,7 +1013,7 @@ function viewEntry(e){
   if(r.marks.length||jasonReviews)h+='<h2 class="nh2">Notes</h2>';
   h+=notesHtml(r.marks,jasonReviews?'jason':wahRevises?'wah':'read','mainNotes');
   if(jasonReviews){var has2=last(e).marks.length>0||S.overall.trim()!=='';
-    h+='<div class="actions sendrow"><button class="btn sendbtn'+(has2?'':' ok')+'" data-act="send">'
+    h+='<div class="orn sendorn"><i></i></div><div class="actions sendrow"><button class="btn sendbtn'+(has2?'':' ok')+'" data-act="send">'
       +sendInner(has2)+'</button></div>';}
 
   if(jasonReviews){
