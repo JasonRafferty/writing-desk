@@ -126,18 +126,15 @@ textarea:focus,input[type=text]:focus{outline:2px solid var(--blue);outline-offs
 .bar .btn{padding:7px 14px;font-size:14px}
 .doc{background:var(--card);border:1px solid var(--rule-strong);box-shadow:inset 0 0 0 6px var(--card),inset 0 0 0 7px var(--rule);padding:30px 32px;font-size:22px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:520px){.doc{padding:22px 20px;font-size:20px}}
-.doc ins,.doc sup{user-select:none;-webkit-user-select:none}
+.doc sup{user-select:none;-webkit-user-select:none}
 .seg.hl{background:var(--gold)}
-.seg.del{color:var(--red);text-decoration:line-through;text-decoration-thickness:1px}
-.seg.sw{color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .seg.done{opacity:.55}
 .seg.dim{background:none;text-decoration:none;color:inherit}
-.doc ins{text-decoration:none;color:var(--blue);font-weight:600;margin-left:4px}
 .doc sup.n{font-family:var(--display);font-variant-numeric:lining-nums;font-size:13px;color:var(--red);margin:0 2px}
 .notes{display:grid;gap:10px}
 .note{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:2px;padding:10px 14px;font-size:18px;line-height:1.4}
-.note.k-strike{border-left-color:var(--red)}.note.k-swap{border-left-color:var(--blue)}.note.k-comment{border-left-color:var(--rule-strong)}
 .note .nh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:3px}
+.note .body{font-size:19px;margin-top:2px}
 .note .num{font-family:var(--display);font-variant-numeric:lining-nums;color:var(--red)}
 .note .kind{font-weight:600}
 .note .q{color:var(--muted);overflow-wrap:anywhere}
@@ -290,19 +287,6 @@ function save(id,patch){
   return chain;
 }
 
-function applyAccepted(text,marks){
-  var list=marks.filter(function(m){return m.resp==='accepted'&&(m.type==='strike'||m.type==='swap')&&m.start>=0})
-    .sort(function(a,b){return b.start-a.start});
-  var out=text;
-  list.forEach(function(m){
-    var s=m.start,e=m.end;
-    if(m.type==='swap'){out=out.slice(0,s)+m.replacement+out.slice(e);return}
-    if(out.charAt(e)===' ')e++;else if(out.charAt(s-1)===' ')s--;
-    out=out.slice(0,s)+out.slice(e);
-  });
-  return out;
-}
-
 /* ---------- marked text ---------- */
 function segs(text,marks,pending){
   var ms=marks.filter(function(m){return m.start>=0});
@@ -317,40 +301,36 @@ function segs(text,marks,pending){
     var cov=ms.filter(function(m){return m.start<=a&&m.end>=b});
     var cls='seg';
     cov.forEach(function(m){
-      var c=m.type==='strike'?'del':m.type==='swap'?'sw':'hl';
-      cls+=' '+c;
+      cls+=' hl';
       if(m.resp==='accepted')cls+=' done';
       if(m.resp==='declined')cls+=' dim';
     });
     out+='<span class="'+cls+'" data-s="'+a+'" data-m="'+cov.map(function(m){return m.id}).join(' ')+'">'+esc(text.slice(a,b))+'</span>';
     ms.filter(function(m){return m.end===b}).forEach(function(m){
-      if(m.type==='swap')out+='<ins>'+esc(m.replacement)+'</ins>';
       out+='<sup class="n">'+num(m)+'</sup>';
     });
   }
   return out;
 }
 
-var KIND={highlight:'Highlighted',strike:'Remove',swap:'Suggested change',comment:'Remark on the whole piece'};
-function noteHtml(m,n,mode,idx){
-  var resp=m.resp==='accepted'?'<span class="pill p-acc">'+(m.type==='highlight'||m.type==='comment'?'Noted':'Accepted')+'</span>'
+function noteHtml(m,n,mode){
+  var resp=m.resp==='accepted'?'<span class="pill p-acc">Accepted</span>'
     :m.resp==='declined'?'<span class="pill p-dec">Declined</span>'
     :m.resp==='again'?'<span class="pill p-again">Asked to look again</span>':'';
-  var h='<div class="note k-'+m.type+'" data-mid="'+m.id+'"><div class="nh"><span class="num">'+(m.start<0?'§':n)+'</span><span class="kind">'+KIND[m.type]+'</span>'+resp+'</div>';
-  if(m.quote)h+='<div class="q">“'+esc(m.quote)+'”</div>';
-  if(m.type==='swap')h+='<div>Instead: <b>'+esc(m.replacement)+'</b></div>';
-  if(m.comment)h+='<div>'+esc(m.comment)+'</div>';
+  var body=m.comment||(m.replacement?'Try: '+m.replacement:(m.type==='strike'?'Remove this.':''));
+  var h='<div class="note" data-mid="'+m.id+'"><div class="nh"><span class="num">'+(m.start<0?'\u00a7':n)+'</span><span class="kind">Note</span>'+resp+'</div>';
+  if(m.quote)h+='<div class="q">\u201c'+esc(m.quote)+'\u201d</div>';
+  if(body)h+='<div class="body">'+esc(body)+'</div>';
   if(mode==='jason'){
-    h+='<div class="acts"><button class="btn alt" data-act="rm" data-id="'+m.id+'">Remove this mark</button></div>';
+    h+='<div class="acts"><button class="btn alt" data-act="rm" data-id="'+m.id+'">Delete note</button></div>';
   }else if(mode==='wah'){
-    var strong=(m.type==='strike'||m.type==='swap');
     function b(val,label){return '<button class="btn alt'+(m.resp===val?' on':'')+'" data-act="resp" data-id="'+m.id+'" data-val="'+val+'">'+label+'</button>'}
-    h+='<div class="acts">'+b('accepted',strong?'Accept':'Noted')+(strong?b('declined','Decline'):'')+b('again','Ask again')+'</div>';
+    h+='<div class="acts">'+b('accepted','Accept')+b('declined','Decline')+b('again','Ask again')+'</div>';
   }
   return h+'</div>';
 }
 function notesHtml(marks,mode,id){
-  if(!marks.length)return '<p class="empty">No marks yet.</p>';
+  if(!marks.length)return '<p class="empty">No notes yet.</p>';
   var order=orderedMarks(marks);
   return '<div class="notes"'+(id?' id="'+id+'"':'')+'>'+order.map(function(m,i){return noteHtml(m,i+1,mode)}).join('')+'</div>';
 }
@@ -428,12 +408,9 @@ function viewEntry(e){
   var wahRevises=(S.who==='wah'&&(e.status==='returned'||e.status==='revising'));
 
   if(jasonReviews){
-    h+='<div class="bar" id="bar"><div class="sel" id="barSel">Select words in the text, then choose a mark.</div>'
-      +'<input type="text" id="barText" value="'+esc(S.barText)+'" placeholder="Note, or the replacement words for “Suggest”" autocomplete="off">'
-      +'<div class="row"><button class="btn" data-act="mark" data-type="highlight">Highlight</button>'
-      +'<button class="btn red" data-act="mark" data-type="strike">Strike out</button>'
-      +'<button class="btn alt" data-act="mark" data-type="swap">Suggest</button>'
-      +'<button class="btn alt" data-act="mark" data-type="comment">Remark on whole piece</button></div></div>';
+    h+='<div class="bar" id="bar"><div class="sel" id="barSel">Select words in the text, then write your suggestion.</div>'
+      +'<div class="row"><input type="text" id="barText" style="flex:1;min-width:200px" value="'+esc(S.barText)+'" placeholder="Your suggestion or comment" autocomplete="off">'
+      +'<button class="btn" data-act="mark">Add note</button></div></div>';
   }
 
   h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
@@ -441,10 +418,9 @@ function viewEntry(e){
   if(wahRevises){
     var d=S.drafts[e.id]!==undefined?S.drafts[e.id]:(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text);
     h+='<div class="panel" style="margin-top:16px"><h3>Your revision</h3>'
-      +'<p class="cap">Accepted changes are applied for you. Edit freely, then send it back for Jason to check.</p>'
+      +'<p class="cap">Make your changes here, then send it back for Jason to check.</p>'
       +'<textarea id="draftText" data-id="'+e.id+'">'+esc(d)+'</textarea>'
-      +'<div class="row" style="margin-top:10px"><button class="btn" data-act="resubmit">Send back to Jason</button>'
-      +'<button class="link" data-act="resetDraft">Rebuild from my accepted notes</button></div></div>';
+      +'<div class="row" style="margin-top:10px"><button class="btn" data-act="resubmit">Send back to Jason</button></div></div>';
   }
   if(e.status==='passed'){
     h+='<div class="row" style="margin-top:12px"><button class="btn" data-act="copy">Copy approved text</button></div>';
@@ -462,12 +438,12 @@ function viewEntry(e){
       h+='<details open><summary>Wah’s replies to your last notes</summary>'
         +(prev.length?prev.map(function(m){
           var t=m.resp==='accepted'?'Accepted':m.resp==='declined'?'Declined':m.resp==='again'?'Asked you to look again':'No reply';
-          return '<p class="cap">'+KIND[m.type]+(m.quote?' “'+esc(m.quote)+'”':'')+': <b>'+t+'</b></p>';
+          return '<p class="cap">'+(m.quote?'\u201c'+esc(m.quote)+'\u201d':'Note')+': <b>'+t+'</b></p>';
         }).join(''):'<p class="empty">None.</p>')+'</details>';
     }
     h+='<div class="row" style="margin-top:16px"><button class="btn" data-act="send">Send back to her</button>'
       +'<button class="btn ok" data-act="approve">'+(S.confirmApprove===e.id?'Press again to approve':'Approve')+'</button></div>'
-      +'<p class="cap">Send back returns your marks to Wah. Approve moves the piece to Passed.</p>';
+      +'<p class="cap">Send back returns your notes to Wah. Approve moves the piece to Passed.</p>';
   }
   h+='</div></div>'+historyHtml(e);
   return h;
@@ -569,7 +545,7 @@ function readSelection(){
 function updateBar(){
   var el=document.getElementById('barSel');
   if(!el)return;
-  el.textContent=pendingSel?'“'+pendingSel.quote+'”':'Select words in the text, then choose a mark.';
+  el.textContent=pendingSel?'“'+pendingSel.quote+'”':'Select words in the text, then write your suggestion.';
 }
 document.addEventListener('selectionchange',function(){
   var s=readSelection();
@@ -589,9 +565,6 @@ document.addEventListener('mousedown',function(ev){
 });
 
 /* ---------- actions ---------- */
-function overlaps(marks,s,e){
-  return marks.some(function(m){return (m.type==='strike'||m.type==='swap')&&m.start>=0&&m.start<e&&m.end>s});
-}
 function updateRound(e,fn){
   var rounds=JSON.parse(JSON.stringify(e.rounds));
   fn(rounds[rounds.length-1]);
@@ -625,20 +598,11 @@ document.addEventListener('click',function(ev){
   if(!e)return;
 
   if(act==='mark'){
-    var type=t.getAttribute('data-type');
     var input=document.getElementById('barText');
     var txt=input?input.value.trim():'';
-    var m={id:newId('m'),type:type,start:-1,end:-1,quote:''};
-    if(type==='comment'){
-      if(!txt){toast('Type your remark first.');return}
-      m.comment=txt;
-    }else{
-      if(!pendingSel){toast('Select some words in the text first.');return}
-      if((type==='strike'||type==='swap')&&overlaps(last(e).marks,pendingSel.start,pendingSel.end)){toast('That overlaps another change.');return}
-      if(type==='swap'&&!txt){toast('Type the replacement words first.');return}
-      m.start=pendingSel.start;m.end=pendingSel.end;m.quote=pendingSel.quote;
-      if(type==='swap')m.replacement=txt;else if(txt)m.comment=txt;
-    }
+    if(!pendingSel){toast('Select some words in the text first.');return}
+    if(!txt){toast('Type your suggestion first.');return}
+    var m={id:newId('m'),type:'note',start:pendingSel.start,end:pendingSel.end,quote:pendingSel.quote,comment:txt};
     var rounds=updateRound(e,function(r){r.marks.push(m)});
     var sel=window.getSelection();if(sel)sel.removeAllRanges();
     pendingSel=null;
@@ -653,7 +617,7 @@ document.addEventListener('click',function(ev){
     return;
   }
   if(act==='send'){
-    if(!last(e).marks.length){toast('Add a mark first, or press Approve.');return}
+    if(!last(e).marks.length){toast('Add a note first, or press Approve.');return}
     save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now()})}).then(function(){toast('Sent back to Wah.')});
     S.openId=null;pendingSel=null;render();return;
   }
@@ -666,20 +630,7 @@ document.addEventListener('click',function(ev){
   if(act==='resp'){
     var id2=t.getAttribute('data-id'),val=t.getAttribute('data-val');
     var rr=updateRound(e,function(r){r.marks.forEach(function(m){if(m.id===id2){m.resp=(m.resp===val?undefined:val);if(m.resp===undefined)delete m.resp}})});
-    var patch={rounds:rr,status:'revising'};
-    var isDirty=S.dirty[e.id]||e.draftDirty;
-    if(!isDirty){
-      var d=applyAccepted(rr[rr.length-1].text,rr[rr.length-1].marks);
-      patch.draft=d;delete S.drafts[e.id];
-    }
-    save(e.id,patch);
-    return;
-  }
-  if(act==='resetDraft'){
-    var rl=last(e);
-    var d2=applyAccepted(rl.text,rl.marks);
-    delete S.drafts[e.id];S.dirty[e.id]=false;
-    save(e.id,{draft:d2,draftDirty:false});
+    save(e.id,{rounds:rr,status:'revising'});
     return;
   }
   if(act==='resubmit'){
@@ -706,6 +657,9 @@ document.addEventListener('click',function(ev){
   }
 });
 
+document.addEventListener('keydown',function(ev){
+  if(ev.key==='Enter'&&ev.target.id==='barText'){ev.preventDefault();var b=document.querySelector('#bar [data-act=mark]');if(b)b.click()}
+});
 document.addEventListener('input',function(ev){
   var t=ev.target;
   if(t.id==='composeText')S.composeText=t.value;

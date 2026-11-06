@@ -1,6 +1,6 @@
 # The Writing Desk
 
-A private editing desk for two. An author pastes a sentence or paragraph and sends it. The editor reviews it like tracked changes (highlights, strike-outs, suggested swaps, remarks) and sends it back. The author accepts or declines each note, revises, and sends it round again until it is approved.
+A private editing desk for two. An author pastes a sentence or paragraph and sends it. The editor selects words and adds a note with a suggestion, like comments in Word, then sends it back. The author accepts or declines each note, revises, and sends it round again until it is approved.
 
 Victorian styling, light and dark themes, saved to the home screen like an app. No passwords: pick **Wah** or **Jason** and the device remembers.
 
