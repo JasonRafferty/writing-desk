@@ -401,6 +401,17 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
 #toast{transition:opacity .2s,transform .35s cubic-bezier(.3,1.5,.5,1);transform:translate(-50%,16px)}
 #toast.show{transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.ripple,.pop,.viewin .tile,.viewin .note,#settings:not([hidden]){animation:none}.cog svg,#toast{transition:none}#toast{transform:translateX(-50%)}}
+/* Jason's list on phones: title and approved pieces stay put, only the cards scroll */
+@media (max-width:600px){
+  body.jlist{height:100dvh;overflow:hidden}
+  body.jlist main{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  body.jlist .mast{flex:none}
+  body.jlist #app{flex:1;min-height:0;display:flex;flex-direction:column}
+  body.jlist #app>h2,body.jlist #app>.banner{flex:none}
+  body.jlist .jscroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:4px 20px 16px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10px,#000 calc(100% - 18px),transparent)}
+  body.jlist #approvedBox{flex:none;margin-top:6px;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
+  body.jlist #approvedBox summary{position:sticky;top:0;background:var(--paper);z-index:1;padding:4px 0}
+}
 </style>
 </head>
 <body>
@@ -604,7 +615,7 @@ function rubber(x,dim){var c=.55,s=x<0?-1:1;x=Math.abs(x);return s*(1-1/(x*c/dim
     if(tg.closest('input,textarea,#doc,#settings,.bar'))return;
     var el=tg.closest('[data-swipe]'),kind=el?el.getAttribute('data-swipe'):null;
     if(!el&&S.openId&&t.clientX<28){el=document.getElementById('app');kind='back'}
-    var pull=!S.openId&&window.scrollY<=0;
+    var js=document.getElementById('jscroll'),pull=!S.openId&&window.scrollY<=0&&!(js&&js.contains(tg)&&js.scrollTop>0);
     if(!el&&!pull)return;
     g={el:el,kind:kind,x:t.clientX,y:t.clientY,dx:0,dy:0,lock:null,pull:pull,t0:Date.now()};
   },{passive:true});
@@ -735,12 +746,13 @@ function viewWahBoard(){
 function waiting(){return S.entries.filter(function(e){return e.status==='sent'}).sort(function(a,b){return (a.updatedAt||0)-(b.updatedAt||0)})}
 function viewJasonQueue(){
   var list=waiting();
-  var h='<h2>On your desk ('+count('desk',list.length)+')</h2>';
+  var h='<h2>On your desk ('+count('desk',list.length)+')</h2><div class="jscroll" id="jscroll">';
   if(!list.length)h+=clearState('The desk is clear','Nothing waiting. New pieces from Wah appear here by themselves.');
   else h+='<div class="board">'+list.map(function(e){
     var r=e.rounds.length;
     return tile(e,'',r>1?'Round '+r+', revised by Wah':'New');
   }).join('')+'</div>';
+  h+='</div>';
   var done=S.entries.filter(function(e){return e.status==='passed'});
   h+='<details'+(S.showApproved?' open':'')+' id="approvedBox"><summary>Approved pieces ('+count('appr',done.length)+')</summary><div class="board">'
     +done.map(function(e){return tile(e,'t-passed','Approved')}).join('')+'</div></details>';
@@ -838,7 +850,9 @@ function viewEntry(e){
 
 /* ---------- render ---------- */
 var vtNow=false,listY=0;
-function shut(){S.openId=null;pendingSel=null;render();window.scrollTo(0,listY)}
+function getListY(){var j=document.getElementById('jscroll');return j&&j.scrollHeight>j.clientHeight?-j.scrollTop-1:window.scrollY}
+function setListY(y){if(y<0){var j=document.getElementById('jscroll');if(j)j.scrollTop=-y-1}else window.scrollTo(0,y)}
+function shut(){S.openId=null;pendingSel=null;render();setListY(listY)}
 function closePiece(){if(history.state&&history.state.desk)history.back();else{swipedBack=false;shut()}}
 addEventListener('popstate',function(){if(!S.openId)return;if(S.settingsOpen){S.settingsOpen=false}
   var bid=S.openId,dw=document.querySelector('.doc-wrap');
@@ -859,7 +873,7 @@ function render(){
   var who=document.getElementById('who');
   var app=document.getElementById('app');
   if(S.settingsOpen)renderSettings();
-  if(!S.who){document.body.classList.remove('reading');who.textContent='';app.innerHTML=viewPicker();document.title='The Writing Desk';return}
+  if(!S.who){document.body.classList.remove('reading','jlist');who.textContent='';app.innerHTML=viewPicker();document.title='The Writing Desk';return}
   who.textContent=S.who==='wah'?'Wah’s desk':'Jason’s desk';
 
   var h='';
@@ -870,6 +884,8 @@ function render(){
   var e=S.openId?byEntry(S.openId):null;
   if(S.openId&&!e&&S.ready)S.openId=null;
   document.body.classList.toggle('reading',!!e);
+  document.body.classList.toggle('jlist',S.who==='jason'&&!e);
+  var oj=document.getElementById('jscroll'),ojy=oj?oj.scrollTop:0,oa=document.getElementById('approvedBox'),oay=oa?oa.scrollTop:0;
   if(S.db&&!S.ready&&!S.err)h+='<div class="board" aria-label="Opening the desk"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>';
   else if(e)h+=viewEntry(e);
   else h+=(S.who==='wah'?viewWahBoard():viewJasonQueue());
@@ -887,6 +903,7 @@ function render(){
   }
   document.body.classList.toggle('picking',!!document.getElementById('bar'));
   [].forEach.call(app.querySelectorAll('.tile,#mainNotes .note'),function(x,i){x.style.setProperty('--i',Math.min(i,8))});
+  var nj=document.getElementById('jscroll');if(nj&&ojy)nj.scrollTop=ojy;var na=document.getElementById('approvedBox');if(na&&oay)na.scrollTop=oay;
   doPop();
   updateBar();
   layoutMargin();
@@ -1069,7 +1086,7 @@ document.addEventListener('click',function(ev){
     t.style.viewTransitionName='piece';
     document.startViewTransition(function(){t._vt=1;vtNow=true;t.click();vtNow=false});return;
   }
-  if(act==='open'){listY=window.scrollY;S.openId=t.getAttribute('data-id');if(!(history.state&&history.state.desk))history.pushState({desk:S.openId},'');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText=lget('wd-bar:'+S.openId)||'';S.overall=lget('wd-ov:'+S.openId)||'';S.showOverall=false;S.editNote=null;render();window.scrollTo(0,0);return}
+  if(act==='open'){listY=getListY();S.openId=t.getAttribute('data-id');if(!(history.state&&history.state.desk))history.pushState({desk:S.openId},'');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText=lget('wd-bar:'+S.openId)||'';S.overall=lget('wd-ov:'+S.openId)||'';S.showOverall=false;S.editNote=null;render();window.scrollTo(0,0);return}
   if(act==='back'){closePiece();return}
 
   if(!S.db){toast('The desk is not connected.');return}
