@@ -1,0 +1,13 @@
+{
+  "name": "writing-desk",
+  "version": "1.0.0",
+  "description": "A private editing desk for two: an author sends passages, an editor marks them up.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
