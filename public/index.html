@@ -484,10 +484,11 @@ body.reading .mast{min-height:44px}
 .sdot{width:9px;height:9px;border-radius:50%;background:#4f8a4a;box-shadow:0 0 0 3px rgba(79,138,74,.2)}
 @media (prefers-reduced-motion:reduce){.segctl .thumb{transition:none}}
 .topline{justify-content:space-between;align-items:center}
-.topback{display:inline-flex;align-items:center;gap:4px;padding:8px 14px 8px 8px;border:1px solid var(--rule-strong);border-radius:999px;background:var(--card);color:var(--ink);font-family:var(--body);font-size:16px;cursor:pointer;box-shadow:0 4px 10px -6px var(--shadow);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.topback{display:inline-flex;align-items:center;gap:2px;padding:8px 8px 8px 0;border:0;background:none;color:var(--muted);font-family:var(--body);font-size:17px;cursor:pointer;transition:color .2s,transform .2s}
 .topback[hidden]{display:none}
 .topback:active{transform:scale(.94)}
-@media (hover:hover){.topback:hover{border-color:var(--ink)}}
+@media (hover:hover){.topback:hover{color:var(--ink)}}
+.topback:active{color:var(--ink)}
 .cogwrap{margin-left:auto}
 </style>
 </head>
