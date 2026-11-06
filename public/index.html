@@ -1067,10 +1067,11 @@ document.addEventListener('selectionchange',function(){
   if(a&&a.closest&&a.closest('#bar'))return;
   if(holdSel)return;
   clearTimeout(clearTimer);
-  clearTimer=setTimeout(function(){if(!holdSel&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bar'))){pendingSel=null;updateBar()}},700);
+  clearTimer=setTimeout(function(){if(!holdSel&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bar'))){pendingSel=null;updateBar()}},120);
 });
 document.addEventListener('pointerdown',function(ev){
   if(ev.target.closest&&ev.target.closest('#bar')){holdSel=true;setTimeout(function(){holdSel=false},1500)}
+  else if(pendingSel&&ev.target.closest&&!ev.target.closest('#doc,#toast')){clearTimeout(clearTimer);pendingSel=null;tapAnchor=null;var gs=getSelection();if(gs)gs.removeAllRanges();updateBar()}
 });
 document.addEventListener('mousedown',function(ev){
   var b=ev.target.closest&&ev.target.closest('#bar button');
