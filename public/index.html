@@ -269,7 +269,7 @@ var S={
   who:lget('wd-who'),
   db:null, ready:false, slow:false, err:null, canWrite:true,
   entries:[], openId:null, composeText:'',
-  drafts:{}, dirty:{}, showApproved:false, confirmWithdraw:null, confirmApprove:null, barText:'', overall:''
+  drafts:{}, dirty:{}, showApproved:false, confirmWithdraw:null, confirmApprove:null, barText:'', overall:'', showOverall:false
 };
 var chain=Promise.resolve();
 var toastTimer=null, loadTimer=null;
@@ -420,8 +420,8 @@ function viewEntry(e){
   h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
-    h+='<div class="panel" style="margin-top:16px"><h3>Your overall view</h3>'
-      +'<textarea id="overall" style="min-height:90px" placeholder="Optional. What you think of the piece as a whole.">'+esc(S.overall)+'</textarea></div>';
+    if(S.overall||S.showOverall)h+='<textarea id="overall" style="min-height:90px;margin-top:16px" placeholder="Your overall comment on the piece">'+esc(S.overall)+'</textarea>';
+    else h+='<p style="margin:14px 0 0"><a href="#" data-act="overall" class="cap">Add overall comment</a></p>';
     h+='<div class="actions"><button class="btn'+(has?'':' ok')+'" data-act="send">'+(has?'Send back to her':'Approve')+'</button></div>';
   }
 
@@ -610,7 +610,7 @@ document.addEventListener('click',function(ev){
   if(act==='theme'){var nt=effTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);setThemeBtn();return}
   if(act==='pick'){S.who=t.getAttribute('data-who');lset('wd-who',S.who);S.openId=null;render();return}
   if(act==='switch'){S.who=null;lset('wd-who','');S.openId=null;render();return}
-  if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText='';S.overall='';render();window.scrollTo(0,0);return}
+  if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText='';S.overall='';S.showOverall=false;render();window.scrollTo(0,0);return}
   if(act==='back'){S.openId=null;pendingSel=null;render();return}
 
   if(!S.db){toast('The desk is not connected.');return}
@@ -646,6 +646,7 @@ document.addEventListener('click',function(ev){
     save(e.id,{rounds:updateRound(e,function(r){r.marks=r.marks.filter(function(m){return m.id!==mid})})});
     return;
   }
+  if(act==='overall'){ev.preventDefault();S.showOverall=true;render();var o=document.getElementById('overall');if(o)o.focus();return}
   if(act==='send'){
     var ov=S.overall.trim();
     if(!last(e).marks.length&&!ov){
