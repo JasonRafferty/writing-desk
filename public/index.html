@@ -239,6 +239,22 @@ summary{text-align:center;color:var(--muted);list-style-position:inside}
 .pill{text-transform:uppercase;font-size:11px;letter-spacing:.14em;padding:1px 8px}
 .banner{text-align:center}
 @media (prefers-reduced-motion:reduce){.tile,.pick,.btn{transition:none}.tile:hover,.pick:hover{transform:none}}
+/* What changed between rounds */
+.diff{line-height:1.8;white-space:pre-wrap}
+.diff ins{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--green,#4f6a2a);background:rgba(79,106,42,.14)}
+.diff del{color:var(--red);text-decoration:line-through;opacity:.8}
+.note .reply{width:100%;margin-top:8px;font-size:15px}
+.note .wr{margin-top:6px;color:var(--muted)}
+.note textarea{min-height:70px;font-size:16px;padding:8px 10px}
+.t-title{display:block;font-weight:600}
+#toast.undo{pointer-events:auto}
+#toast button{margin-left:12px;background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:4px}
+/* Phones: the note bar sits at the bottom, above the keyboard, not over the text. */
+@media (max-width:760px){
+  .bar{position:fixed;top:auto;left:0;right:0;bottom:0;margin:0;border-left:0;border-right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:20}
+  body:has(#bar) main{padding-bottom:150px}
+  body:has(#bar) #toast{bottom:140px}
+}
 </style>
 </head>
 <body>
@@ -268,7 +284,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 var S={
   who:lget('wd-who'),
   db:null, ready:false, slow:false, err:null, canWrite:true,
-  entries:[], openId:null, composeText:'',
+  entries:[], openId:null, composeText:lget('wd-compose')||'', composeTitle:lget('wd-ctitle')||'', editNote:null,
   drafts:{}, dirty:{}, showApproved:false, confirmWithdraw:null, confirmApprove:null, barText:'', overall:'', showOverall:false
 };
 var chain=Promise.resolve();
@@ -276,7 +292,13 @@ var toastTimer=null, loadTimer=null;
 var pendingSel=null, holdSel=false, clearTimer=null;
 
 /* ---------- helpers ---------- */
-function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2800)}
+function toast(msg,undo){
+  var t=document.getElementById('toast');t.textContent=msg;t.classList.toggle('undo',!!undo);
+  if(undo){var b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=function(){t.classList.remove('show','undo');undo()};t.appendChild(b)}
+  t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show','undo')},undo?7000:2800)}
+function snap(e){var o=JSON.parse(JSON.stringify(e));delete o.id;return o}
+function undoTo(id,old){chain=chain.then(function(){return old?S.db.collection('entries').doc(id).set(old):S.db.collection('entries').doc(id).delete()}).then(function(){toast('Undone.')}).catch(function(){toast('Could not undo.')})}
+function keep(k,v){if(v)lset(k,v);else try{localStorage.removeItem(k)}catch(x){delete mem[k]}}
 function when(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}
 function last(e){return e.rounds[e.rounds.length-1]}
 function snippet(e){var t=e.rounds[0].text.replace(/\s+/g,' ').trim();var w=t.split(' ');return '“'+w.slice(0,7).join(' ')+(w.length>7?'…':'')+'”'}
@@ -324,12 +346,19 @@ function noteHtml(m,n,mode){
   var body=m.comment||(m.replacement?'Try: '+m.replacement:(m.type==='strike'?'Remove this.':''));
   var h='<div class="note" data-mid="'+m.id+'"><div class="nh"><span class="num">'+(m.start<0?'\u00a7':n)+'</span><span class="kind">Note</span>'+resp+'</div>';
   if(m.quote)h+='<div class="q">\u201c'+esc(m.quote)+'\u201d</div>';
+  if(mode==='jason'&&S.editNote===m.id){
+    h+='<textarea id="edit-'+m.id+'">'+esc(body)+'</textarea>'
+      +'<div class="acts"><button class="btn" data-act="saveNote" data-id="'+m.id+'">Save</button><button class="btn alt" data-act="cancelEdit">Cancel</button></div>';
+    return h+'</div>';
+  }
   if(body)h+='<div class="body">'+esc(body)+'</div>';
+  if(m.reply&&mode!=='wah')h+='<div class="wr"><b>Wah:</b> '+esc(m.reply)+'</div>';
   if(mode==='jason'){
-    h+='<div class="acts"><button class="btn alt" data-act="rm" data-id="'+m.id+'">Delete note</button></div>';
+    h+='<div class="acts"><button class="btn alt" data-act="editNote" data-id="'+m.id+'">Edit</button><button class="btn alt" data-act="rm" data-id="'+m.id+'">Delete note</button></div>';
   }else if(mode==='wah'){
     function b(val,label){return '<button class="btn alt'+(m.resp===val?' on':'')+'" data-act="resp" data-id="'+m.id+'" data-val="'+val+'">'+label+'</button>'}
-    h+='<div class="acts">'+b('accepted','Accept')+b('declined','Decline')+b('again','Ask again')+'</div>';
+    h+='<div class="acts">'+b('accepted','Accept')+b('declined','Decline')+b('again','Ask again')+'</div>'
+      +'<input type="text" class="reply" id="reply-'+m.id+'" data-id="'+m.id+'" placeholder="Reply to Jason (optional)" autocomplete="off" value="'+esc(m.reply||'')+'">';
   }
   return h+'</div>';
 }
@@ -349,6 +378,7 @@ function viewPicker(){
 function tile(e,cls,flag){
   return '<button class="tile '+cls+'" data-act="open" data-id="'+e.id+'">'
    +'<span class="t-status">'+(flag||'')+'</span>'
+   +(e.title?'<span class="t-title">'+esc(e.title)+'</span>':'')
    +'<span class="t-quote">'+esc(snippet(e))+'</span>'
    +'<span class="t-meta">'+esc(when(e.updatedAt||e.createdAt))+'</span></button>';
 }
@@ -364,6 +394,7 @@ function viewWahBoard(){
   var theirs=S.entries.filter(function(e){return e.status==='sent'}).sort(recent);
   var done=S.entries.filter(function(e){return e.status==='passed'}).sort(recent);
   var h='<div class="panel"><h2>A New Passage</h2>'
+ +'<input type="text" id="composeTitle" style="width:100%;margin-bottom:10px" placeholder="Title or chapter (optional)" autocomplete="off" value="'+esc(S.composeTitle)+'">'
    +'<textarea id="composeText" placeholder="Paste or write a sentence or paragraph here…">'+esc(S.composeText)+'</textarea>'
    +'<div class="row" style="margin-top:10px"><button class="btn" data-act="submitNew">Send to Jason</button></div></div>';
   h+=wahSection('Needs you','Notes from Jason to read and answer.',mine,function(e){
@@ -402,11 +433,28 @@ function historyHtml(e){
   return h+'</details>';
 }
 
+/* Word-level comparison of two drafts. */
+function diffHtml(a,b){
+  var A=a.trim().split(/\s+/),B=b.trim().split(/\s+/);
+  if(A.length*B.length>4e6)return esc(b);
+  var n=A.length,m=B.length,L=[];
+  for(var i=0;i<=n;i++)L.push(new Uint16Array(m+1));
+  for(i=n-1;i>=0;i--)for(var j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  var out=[],same=true;i=0;j=0;
+  while(i<n||j<m){
+    if(i<n&&j<m&&A[i]===B[j]){out.push(esc(A[i]));i++;j++}
+    else if(i<n&&(j>=m||L[i+1][j]>=L[i][j+1])){out.push('<del>'+esc(A[i])+'</del>');same=false;i++}
+    else{out.push('<ins>'+esc(B[j])+'</ins>');same=false;j++}
+  }
+  return same?'<span class="cap">No changes to the text.</span>':out.join(' ');
+}
+
 function viewEntry(e){
   var r=last(e);
   var h='<div class="row" style="margin-bottom:12px"><button class="btn alt" data-act="back">Back</button>'
     +(e.status==='sent'?'':'<span class="pill">'+({returned:'Returned to Wah',revising:'Wah is revising',passed:'Approved'}[e.status])+'</span>')
     +'<span class="cap">Round '+e.rounds.length+'</span></div>';
+  if(e.title)h+='<h2 style="margin-top:0">'+esc(e.title)+'</h2>';
 
   var jasonReviews=(S.who==='jason'&&e.status==='sent');
   var wahRevises=(S.who==='wah'&&(e.status==='returned'||e.status==='revising'));
@@ -417,6 +465,9 @@ function viewEntry(e){
       +'<button class="btn" data-act="mark">Add note</button></div></div>';
   }
 
+  if(jasonReviews&&e.rounds.length>1){
+    h+='<details open class="panel" style="margin-bottom:16px"><summary>What Wah changed</summary><div class="diff">'+diffHtml(e.rounds[e.rounds.length-2].text,r.text)+'</div></details>';
+  }
   h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
@@ -429,7 +480,7 @@ function viewEntry(e){
     h+='<div class="panel" style="margin-top:16px"><h3>Jason\'s overall view</h3><p style="margin:0;white-space:pre-wrap">'+esc(r.overall)+'</p></div>';
   }
   if(wahRevises){
-    var d=S.drafts[e.id]!==undefined?S.drafts[e.id]:(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text);
+    var d=S.drafts[e.id]!==undefined?S.drafts[e.id]:lget('wd-draft:'+e.id)!==null?lget('wd-draft:'+e.id):(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text);
     h+='<div class="panel" style="margin-top:16px"><h3>Your revision</h3>'
       +'<p class="cap">Make your changes here, then send it back for Jason to check.</p>'
       +'<textarea id="draftText" data-id="'+e.id+'">'+esc(d)+'</textarea>'
@@ -450,8 +501,8 @@ function viewEntry(e){
       var prev=e.rounds[e.rounds.length-2].marks;
       h+='<details open><summary>Wah’s replies to your last notes</summary>'
         +(prev.length?prev.map(function(m){
-          var t=m.resp==='accepted'?'Accepted':m.resp==='declined'?'Declined':m.resp==='again'?'Asked you to look again':'No reply';
-          return '<p class="cap">'+(m.quote?'\u201c'+esc(m.quote)+'\u201d':'Note')+': <b>'+t+'</b></p>';
+          var t=m.resp==='accepted'?'Accepted':m.resp==='declined'?'Declined':m.resp==='again'?'Asked you to look again':m.reply?'Replied':'No reply';
+          return '<p class="cap">'+(m.quote?'\u201c'+esc(m.quote)+'\u201d':'Note')+': <b>'+t+'</b>'+(m.reply?'. '+esc(m.reply):'')+'</p>';
         }).join(''):'<p class="empty">None.</p>')+'</details>';
     }
   }
@@ -629,7 +680,7 @@ document.addEventListener('click',function(ev){
   if(act==='pick'){S.who=t.getAttribute('data-who');lset('wd-who',S.who);S.openId=null;render();if(lget('wd-push')&&pushReady()&&Notification.permission==='granted')turnOnPush(true);return}
   if(act==='push'){turnOnPush(false);return}
   if(act==='switch'){S.who=null;lset('wd-who','');S.openId=null;render();return}
-  if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText='';S.overall='';S.showOverall=false;render();window.scrollTo(0,0);return}
+  if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText=lget('wd-bar:'+S.openId)||'';S.overall=lget('wd-ov:'+S.openId)||'';S.showOverall=false;S.editNote=null;render();window.scrollTo(0,0);return}
   if(act==='back'){S.openId=null;pendingSel=null;render();return}
 
   if(!S.db){toast('The desk is not connected.');return}
@@ -638,9 +689,9 @@ document.addEventListener('click',function(ev){
     var text=S.composeText.replace(/\s+$/,'');
     if(!text.trim()){toast('Write something first.');return}
     var now=Date.now(),id=newId('e');
-    var doc={status:'sent',createdAt:now,updatedAt:now,draft:'',draftDirty:false,rounds:[{text:text,submittedAt:now,marks:[]}]};
-    S.composeText='';
-    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){toast('Sent to Jason.')}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))});
+    var doc={title:S.composeTitle.trim(),status:'sent',createdAt:now,updatedAt:now,draft:'',draftDirty:false,rounds:[{text:text,submittedAt:now,marks:[]}]};
+    S.composeText='';S.composeTitle='';keep('wd-compose','');keep('wd-ctitle','');
+    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){toast('Sent to Jason.',function(){undoTo(id,null);S.composeText=text;S.composeTitle=doc.title;render()})}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))});
     render();return;
   }
 
@@ -655,7 +706,7 @@ document.addEventListener('click',function(ev){
     var rounds=updateRound(e,function(r){r.marks.push(m)});
     var sel=window.getSelection();if(sel)sel.removeAllRanges();
     pendingSel=null;
-    S.barText='';
+    S.barText='';keep('wd-bar:'+e.id,'');
     if(input)input.value='';
     save(e.id,{rounds:rounds});
     return;
@@ -665,13 +716,23 @@ document.addEventListener('click',function(ev){
     save(e.id,{rounds:updateRound(e,function(r){r.marks=r.marks.filter(function(m){return m.id!==mid})})});
     return;
   }
+  if(act==='editNote'){S.editNote=t.getAttribute('data-id');render();var ta0=document.getElementById('edit-'+S.editNote);if(ta0)ta0.focus();return}
+  if(act==='cancelEdit'){S.editNote=null;render();return}
+  if(act==='saveNote'){
+    var nid=t.getAttribute('data-id'),ta1=document.getElementById('edit-'+nid),v=ta1?ta1.value.trim():'';
+    if(!v){toast('The note is empty. Use Delete note instead.');return}
+    S.editNote=null;
+    save(e.id,{rounds:updateRound(e,function(r){r.marks.forEach(function(m){if(m.id===nid){m.comment=v;delete m.replacement}})})});
+    render();return;
+  }
   if(act==='overall'){ev.preventDefault();S.showOverall=true;render();var o=document.getElementById('overall');if(o)o.focus();return}
   if(act==='send'){
-    var ov=S.overall.trim();
+    var ov=S.overall.trim(),old=snap(e),sid=e.id,again=function(){undoTo(sid,old)};
+    keep('wd-ov:'+sid,'');keep('wd-bar:'+sid,'');
     if(!last(e).marks.length&&!ov){
-      save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.')});
+      save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.',again)});
     }else{
-      save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now();if(ov)r.overall=ov})}).then(function(){toast('Sent back to Wah.')});
+      save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now();if(ov)r.overall=ov})}).then(function(){toast('Sent back to Wah.',again)});
     }
     S.openId=null;pendingSel=null;render();return;
   }
@@ -687,8 +748,9 @@ document.addEventListener('click',function(ev){
     if(!nt.trim()){toast('The revision is empty.');return}
     var rounds2=JSON.parse(JSON.stringify(e.rounds));
     rounds2.push({text:nt,submittedAt:Date.now(),marks:[]});
-    delete S.drafts[e.id];S.dirty[e.id]=false;
-    save(e.id,{status:'sent',draft:'',draftDirty:false,rounds:rounds2}).then(function(){toast('Sent back to Jason.')});
+    delete S.drafts[e.id];S.dirty[e.id]=false;keep('wd-draft:'+e.id,'');
+    var old2=snap(e),sid2=e.id;
+    save(e.id,{status:'sent',draft:'',draftDirty:false,rounds:rounds2}).then(function(){toast('Sent back to Jason.',function(){undoTo(sid2,old2)})});
     S.openId=null;render();return;
   }
   if(act==='withdraw'){
@@ -710,18 +772,23 @@ document.addEventListener('keydown',function(ev){
 });
 document.addEventListener('input',function(ev){
   var t=ev.target;
-  if(t.id==='composeText')S.composeText=t.value;
-  if(t.id==='barText')S.barText=t.value;
+  if(t.id==='composeText'){S.composeText=t.value;keep('wd-compose',t.value)}
+  if(t.id==='composeTitle'){S.composeTitle=t.value;keep('wd-ctitle',t.value)}
+  if(t.id==='barText'){S.barText=t.value;keep('wd-bar:'+S.openId,t.value)}
   if(t.id==='overall'){
-    S.overall=t.value;
+    S.overall=t.value;keep('wd-ov:'+S.openId,t.value);
     var b=document.querySelector('.actions [data-act=send]'),e=byEntry(S.openId);
     if(b&&e){var has=last(e).marks.length>0||t.value.trim()!=='';b.textContent=has?'Send back to her':'Approve';b.classList.toggle('ok',!has)}
   }
-  if(t.id==='draftText'){var id=t.getAttribute('data-id');S.drafts[id]=t.value;S.dirty[id]=true}
+  if(t.id==='draftText'){var id=t.getAttribute('data-id');S.drafts[id]=t.value;S.dirty[id]=true;keep('wd-draft:'+id,t.value)}
 });
 document.addEventListener('change',function(ev){
   var t=ev.target;
   if(t.id==='draftText'&&S.db){var id=t.getAttribute('data-id');save(id,{draft:t.value,draftDirty:true})}
+  if(t.classList.contains('reply')&&S.db){
+    var e=byEntry(S.openId),rid=t.getAttribute('data-id'),v=t.value.trim();
+    if(e)save(e.id,{status:'revising',rounds:updateRound(e,function(r){r.marks.forEach(function(m){if(m.id===rid){if(v)m.reply=v;else delete m.reply}})})});
+  }
 });
 document.addEventListener('toggle',function(ev){
   if(ev.target.id==='approvedBox')S.showApproved=ev.target.open;

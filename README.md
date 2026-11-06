@@ -16,7 +16,7 @@ Or with Docker:
 docker compose up -d --build   # http://localhost:8085
 ```
 
-No dependencies to install (Node 20 or newer). Pieces are stored in `data/entries.json`; back that folder up.
+Run `npm install` first (Node 20 or newer; the one dependency is `web-push`). Pieces are stored in `data/entries.json`; back that folder up.
 
 ## Put it online
 
@@ -33,6 +33,8 @@ Point a Cloudflare tunnel at the container (for example `http://localhost:8085`)
 - `public/index.html`: the whole interface.
 - `public/db.js`: talks to the server.
 
-## Not included
+## Notifications
 
-- Push notifications. Pages update live while open, and Jason's tab title shows how many pieces are waiting.
+Each person presses **Turn on notifications** at the top of the page, once per device. On an iPhone this only appears after the site is added to the home screen (iOS 16.4 or newer). The home-screen icon shows a badge with how many pieces are waiting. Notifications wait 8 seconds so an Undo cancels them. They only work over HTTPS (the Cloudflare tunnel) or on localhost.
+
+The push keys are created on first start in `data/vapid.json`. Keep that file: if it's lost, both of you need to turn notifications on again.
