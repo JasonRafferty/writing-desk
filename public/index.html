@@ -14,7 +14,7 @@
 <title>The Writing Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=EB+Garamond:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: one parchment column. A single list for Wah, a single queue for Jason, one framed manuscript page for review. */
 :root{
@@ -443,7 +443,8 @@ textarea.line:focus{outline:2px solid var(--blue);outline-offset:0}
 /* wax seal with the initial replaces the desk label and cog */
 .mast{position:relative}
 .topline{position:relative;margin:0 0 2px;justify-content:flex-end;z-index:30}
-#who{display:none}
+#who{display:block;font-family:'Pinyon Script',cursive;font-size:34px;line-height:1;color:var(--ink);text-transform:none;letter-spacing:0;padding-top:4px}
+body.reading #who{display:none}
 main{padding-top:max(14px,env(safe-area-inset-top))}
 .cog{padding:0;border:0}
 .cog[aria-expanded=true]{border:0}
@@ -1089,7 +1090,7 @@ function render(){
   var app=document.getElementById('app');
   if(S.settingsOpen)renderSettings();
   if(!S.who){document.body.classList.remove('reading','jlist');who.textContent='';app.innerHTML=viewPicker();document.title='The Writing Desk';return}
-  who.textContent='';
+  who.textContent=S.who==='wah'?'Wah':'Jason';
   var cb=document.getElementById('cogBtn'),ini=S.who==='wah'?'W':'J';
   if(cb.getAttribute('data-ini')!==ini){cb.setAttribute('data-ini',ini);cb.innerHTML=waxSeal(ini);cb.setAttribute('aria-label',(S.who==='wah'?'Wah':'Jason')+', settings')}
 
