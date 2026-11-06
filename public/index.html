@@ -377,6 +377,30 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
   .review.wahrev .revpanel,.review.wahrev .after{order:2}
 }
 @media (pointer:coarse){.picking #doc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}}
+/* tap feedback for touch */
+.rip{position:fixed;overflow:hidden;pointer-events:none;z-index:60}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:ripple .55s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+.btn:active,.segctl button:active,.note button:active,.cog:active{transform:scale(.94)}
+.tile:active,.pick:active{transform:scale(.975)}
+.btn,.segctl button,.note button,.tile,.pick,.cog{transition:transform .22s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s,box-shadow .2s}
+.pop{animation:pop .38s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{0%{transform:scale(.88)}100%{transform:scale(1)}}
+.segctl button[aria-pressed=true].pop{animation:pop .38s cubic-bezier(.3,1.7,.5,1),segfill .3s ease-out}
+@keyframes segfill{from{background:var(--card);color:var(--ink)}}
+/* list items flow in */
+.viewin .tile,.viewin .note{animation:rise .42s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i,0) * 45ms)}
+/* settings and cog */
+.cog svg{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.cog[aria-expanded=true] svg{transform:rotate(90deg)}
+#settings:not([hidden]){animation:drop .26s cubic-bezier(.2,.9,.3,1) both;transform-origin:top right}
+@keyframes drop{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+@media (max-width:600px){#settings:not([hidden]){animation:sheet .34s cubic-bezier(.2,.9,.3,1) both}}
+@keyframes sheet{from{transform:translateY(40px);opacity:0}}
+/* toast slides up */
+#toast{transition:opacity .2s,transform .35s cubic-bezier(.3,1.5,.5,1);transform:translate(-50%,16px)}
+#toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.ripple,.pop,.viewin .tile,.viewin .note,#settings:not([hidden]){animation:none}.cog svg,#toast{transition:none}#toast{transform:translateX(-50%)}}
 </style>
 </head>
 <body>
@@ -421,6 +445,7 @@ function renderSettings(){
   else if(on)h+='<span class="cap">On for this device. <button class="link" data-act="pushTest" type="button">Send a test</button></span>';
   else h+='<button class="btn" data-act="push" type="button">Turn on</button>';
   box.innerHTML=h+'</div>';
+  doPop();
 }
 function lset(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -822,6 +847,9 @@ addEventListener('popstate',function(){if(!S.openId)return;if(S.settingsOpen){S.
   swipedBack=false;
 });
 var swipedBack=false;
+var popKey=null;
+function doPop(){if(!popKey)return;var pk=popKey;popKey=null;[].forEach.call(document.querySelectorAll('[data-act]'),function(x){if(keyOf(x)===pk){x.classList.remove('pop');void x.offsetWidth;x.classList.add('pop')}})}
+function keyOf(el){var n=el.closest('[data-mid]');return [el.getAttribute('data-act'),el.getAttribute('data-v')||el.getAttribute('data-val')||'',n?n.getAttribute('data-mid'):''].join('|')}
 function render(){
   setCheer();
   var active=document.activeElement, keep=null;
@@ -858,6 +886,8 @@ function render(){
     if(el){el.focus();try{el.setSelectionRange(keep.a,keep.b)}catch(x){}}
   }
   document.body.classList.toggle('picking',!!document.getElementById('bar'));
+  [].forEach.call(app.querySelectorAll('.tile,#mainNotes .note'),function(x,i){x.style.setProperty('--i',Math.min(i,8))});
+  doPop();
   updateBar();
   layoutMargin();
   runCounts();
@@ -950,7 +980,15 @@ function updateBar(){
 }
 /* Phones: tap words to choose them instead of the browser's selection (which brings up Google search). */
 var lastPtr='mouse',tapAnchor=null;
-document.addEventListener('pointerdown',function(ev){lastPtr=ev.pointerType},true);
+document.addEventListener('pointerdown',function(ev){lastPtr=ev.pointerType;
+  var b=ev.target.closest&&ev.target.closest('.btn,.segctl button,.pick,.cog,.note button');
+  if(b&&!reduced()){var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,box=document.createElement('div'),sp=document.createElement('span');
+    box.className='rip';box.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;border-radius:'+getComputedStyle(b).borderRadius+';color:'+getComputedStyle(b).color;
+    sp.className='ripple';sp.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(ev.clientX-r.left-d/2)+'px;top:'+(ev.clientY-r.top-d/2)+'px';
+    box.appendChild(sp);document.body.appendChild(box);setTimeout(function(){box.remove()},600)}
+  if(b&&b.hasAttribute('data-act')){var k=popKey=keyOf(b);setTimeout(function(){if(popKey===k)popKey=null},1500)}
+},true);
+document.addEventListener('touchstart',function(){},{passive:true});
 function tapWord(x,y){
   var doc=document.getElementById('doc'),e=byEntry(S.openId);if(!doc||!e)return null;
   var cr=document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null,n,o;
