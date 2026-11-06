@@ -412,6 +412,17 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
   body.jlist #approvedBox{flex:none;margin-top:6px;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
   body.jlist #approvedBox summary{position:sticky;top:0;background:var(--paper);z-index:1;padding:4px 0}
 }
+/* overall comment as a letter's P.S. */
+.ps{display:block;width:100%;text-align:left;margin-top:18px;padding:8px 4px;background:none;border:0;border-bottom:1px solid var(--rule);font-family:var(--display);font-style:italic;font-size:22px;color:var(--muted);cursor:pointer}
+.ps b{font-style:normal;font-weight:500;color:var(--red);margin-right:8px}
+.pso{margin-top:18px;animation:rise .35s ease-out both}
+.psl{font-family:var(--display);font-size:22px;color:var(--red);margin-bottom:4px}
+.pso textarea{font-family:var(--display);font-style:italic;font-size:20px;line-height:34px;min-height:136px;padding:0 12px;border:0;border-left:3px solid var(--gold);background:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px);background-attachment:local}
+.pso textarea:focus{outline:none;border-left-color:var(--red)}
+.pso.read p{margin:0;padding:0 12px;border-left:3px solid var(--gold);font-family:var(--display);font-style:italic;font-size:20px;line-height:34px;white-space:pre-wrap}
+.pso.read .cap{display:block;text-align:right;font-style:italic;margin-top:4px}
+.pso.read .cap::before{content:'— '}
+@media (prefers-reduced-motion:reduce){.pso{animation:none}}
 </style>
 </head>
 <body>
@@ -808,13 +819,13 @@ function viewEntry(e){
   h+='<div class="review'+(wahRevises?' wahrev':'')+'"><div><div class="doc-wrap"><div class="doc'+(r.text.length>180?' long':'')+'" id="doc">'+segs(r.text,r.marks)+'</div>'+(e.status==='passed'?sealSvg(76):'')+'</div>';
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
-    if(S.overall||S.showOverall)h+='<textarea id="overall" style="min-height:90px;margin-top:16px" placeholder="Your overall comment on the piece">'+esc(S.overall)+'</textarea>';
-    else h+='<p style="margin:14px 0 0"><a href="#" data-act="overall" class="cap">Add overall comment</a></p>';
+    if(S.overall||S.showOverall)h+='<div class="pso"><div class="psl">P.S.</div><textarea id="overall" placeholder="Write to her about the piece as a whole">'+esc(S.overall)+'</textarea></div>';
+    else h+='<button type="button" class="ps" data-act="overall"><b>P.S.</b>Add a closing word…</button>';
     h+='<div class="actions"><button class="btn'+(has?'':' ok')+'" data-act="send">'+(has?'Send back to her':'Approve')+'</button></div>';
   }
 
   if(!jasonReviews&&r.overall){
-    h+='<div class="panel" style="margin-top:16px"><h3>Jason\'s overall view</h3><p style="margin:0;white-space:pre-wrap">'+esc(r.overall)+'</p></div>';
+    h+='<div class="pso read"><div class="psl">P.S.</div><p>'+esc(r.overall)+'</p><span class="cap">Jason</span></div>';
   }
   if(wahRevises){
     var d=S.drafts[e.id]!==undefined?S.drafts[e.id]:lget('wd-draft:'+e.id)!==null?lget('wd-draft:'+e.id):(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text);
