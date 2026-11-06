@@ -469,6 +469,20 @@ body.reading .mast{min-height:44px}
 .sheet button.danger{color:var(--red)}
 .sheet button.cancel{border:0;color:var(--muted);margin-top:4px}
 @media (prefers-reduced-motion:reduce){.sheet,.sheet-dim{transition:none}}
+/* settings: sliding toggles and softer buttons */
+.segctl{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border:1px solid var(--rule-strong);border-radius:12px;background:var(--shade);box-shadow:inset 0 1px 3px rgba(60,40,10,.14)}
+.segctl .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n,2));border-radius:9px;background:var(--card);box-shadow:0 1px 0 var(--rule),0 4px 10px -4px var(--shadow),inset 0 0 0 1px var(--gold-line);transform:translateX(calc(var(--i,0) * 100%));transition:transform .34s cubic-bezier(.3,1.3,.5,1)}
+.segctl button,.segctl button+button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;border-radius:9px;padding:10px 8px;font-family:var(--body);font-size:17px;color:var(--muted);transition:color .25s,transform .2s}
+.segctl button[aria-pressed=true],.segctl button[aria-pressed=true].pop{background:none;color:var(--ink);animation:none}
+.sdone{background:none;border:1px solid var(--rule-strong);border-radius:999px;padding:5px 14px;font-family:var(--body);font-size:15px;color:var(--ink);cursor:pointer}
+.sdone:active{transform:scale(.95)}
+.sbtn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:12px;border:1px solid var(--ink);background:var(--ink);color:var(--card);font-family:var(--body);font-size:17px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--gold-line),0 6px 14px -8px var(--shadow);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.sbtn:active{transform:scale(.96)}
+.sbtn.wide{width:100%}
+.son{display:flex;align-items:center;gap:10px;font-size:17px}
+.son .sbtn{margin-left:auto;padding:7px 13px;font-size:15px;background:none;color:var(--ink);border-color:var(--rule-strong);box-shadow:none}
+.sdot{width:9px;height:9px;border-radius:50%;background:#4f8a4a;box-shadow:0 0 0 3px rgba(79,138,74,.2)}
+@media (prefers-reduced-motion:reduce){.segctl .thumb{transition:none}}
 </style>
 </head>
 <body>
@@ -498,21 +512,24 @@ var mem={};
 function lget(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}}
 function effTheme(){var t=document.documentElement.getAttribute('data-theme');if(t==='dark'||t==='light')return t;return window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
 function setThemeBtn(){if(S.settingsOpen)renderSettings()}
-function seg(act,cur,opts){return '<div class="segctl">'+opts.map(function(o){return '<button type="button" data-act="'+act+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}
+function seg(act,cur,opts){var i=Math.max(0,opts.map(function(o){return o[0]}).indexOf(cur));return '<div class="segctl" data-seg="'+act+'" style="--n:'+opts.length+';--i:'+i+'"><span class="thumb"></span>'+opts.map(function(o){return '<button type="button" data-act="'+act+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}
 function renderSettings(){
   var box=document.getElementById('settings'),btn=document.getElementById('cogBtn');
   box.hidden=!S.settingsOpen;btn.setAttribute('aria-expanded',S.settingsOpen?'true':'false');
   if(!S.settingsOpen)return;
   var on=lget('wd-push')===S.who&&S.who;
-  var h='<div class="sh"><h3>Settings</h3><button class="link" data-act="cog" type="button">Done</button></div>'
+  var h='<div class="sh"><h3>Settings</h3><button class="sdone" data-act="cog" type="button">Done</button></div>'
     +'<div class="srow"><span>Who is at the desk</span>'+seg('setWho',S.who,[['wah','Wah'],['jason','Jason']])+'</div>'
-    +'<div class="srow"><span>Appearance</span>'+seg('setTheme',effTheme(),[['light','Light'],['dark','Dark']])+'</div>'
+    +'<div class="srow"><span>Appearance</span>'+seg('setTheme',effTheme(),[['light','<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Light</span>'],['dark','<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Dark</span>']])+'</div>'
     +'<div class="srow"><span>Notifications</span>';
   if(!S.who)h+='<span class="cap">Choose who you are first.</span>';
   else if(!pushReady())h+='<span class="cap">'+(/iPhone|iPad/.test(navigator.userAgent)?'Add the desk to your home screen, then open it from there.':'Not available in this browser.')+'</span>';
-  else if(on)h+='<span class="cap">On for this device. <button class="link" data-act="pushTest" type="button">Send a test</button></span>';
-  else h+='<button class="btn" data-act="push" type="button">Turn on</button>';
+  else if(on)h+='<div class="son"><span class="sdot"></span><span>On for this device</span><button class="sbtn" data-act="pushTest" type="button">Send a test</button></div>';
+  else h+='<button class="sbtn wide" data-act="push" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>Turn on notifications</span></button>';
+  var old={};[].forEach.call(box.querySelectorAll('.segctl'),function(x){old[x.getAttribute('data-seg')]=x.style.getPropertyValue('--i')});
   box.innerHTML=h+'</div>';
+  [].forEach.call(box.querySelectorAll('.segctl'),function(x){var o=old[x.getAttribute('data-seg')],n=x.style.getPropertyValue('--i');
+    if(o!==undefined&&o!==n&&!reduced()){var th=x.querySelector('.thumb');th.style.transition='none';x.style.setProperty('--i',o);void th.offsetWidth;th.style.transition='';x.style.setProperty('--i',n)}});
   doPop();
 }
 function lset(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}
