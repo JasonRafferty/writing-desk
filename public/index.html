@@ -88,22 +88,22 @@ h3{font-size:19px}
 .who{color:var(--muted);font-size:17px}
 .link{background:none;border:0;padding:0 2px;color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-size:17px}
 .btn{background:var(--ink);color:var(--card);border:1px solid var(--ink);border-radius:2px;padding:9px 18px;font-family:var(--display);font-size:15px;letter-spacing:.02em;font-variant-numeric:lining-nums}
-.btn:hover{background:var(--btn-hover)}
+@media (hover:hover){.btn:hover{background:var(--btn-hover)}}
 .btn.alt{background:transparent;color:var(--ink);border-color:var(--rule-strong)}
-.btn.alt:hover{background:var(--shade)}
+@media (hover:hover){.btn.alt:hover{background:var(--shade)}}
 .btn.ok{background:var(--green);border-color:var(--green)}
 .btn.red{background:var(--red);border-color:var(--red)}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .picker{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:22px}
 .pick{background:var(--card);border:1px solid var(--rule);box-shadow:0 1px 2px rgba(60,40,10,.08);padding:30px 18px;text-align:center}
-.pick:hover{border-color:var(--rule-strong)}
+@media (hover:hover){.pick:hover{border-color:var(--rule-strong)}}
 .pick b{display:block;font-family:var(--display);font-weight:500;font-size:28px;letter-spacing:.005em}
 .pick span{color:var(--muted)}
 .banner{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--red);padding:10px 14px;margin:0 0 18px}
 .board{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));align-items:start;margin-top:12px}
 .tile{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--rule-strong);border-radius:2px;padding:10px 14px;box-shadow:0 1px 2px rgba(60,40,10,.06)}
-.tile:hover{background:var(--lift);box-shadow:0 2px 6px rgba(60,40,10,.12)}
+@media (hover:hover){.tile:hover{background:var(--lift);box-shadow:0 2px 6px rgba(60,40,10,.12)}}
 .tile .when{display:block;font-size:16px;color:var(--muted)}
 .tile .flag{display:block;font-size:16px;font-weight:600;margin-top:2px}
 .tile.t-returned,.tile.t-revising{border-left-color:var(--red)}
@@ -166,14 +166,15 @@ summary{cursor:pointer;font-family:var(--display);font-size:18px}
 :root{--gold-line:#b8954a;--glow:rgba(255,255,255,.55);--grain:rgba(120,90,40,.035);--shadow:rgba(60,40,10,.35)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gold-line:#a8873f;--glow:rgba(255,170,80,.16);--grain:rgba(0,0,0,.18);--shadow:rgba(0,0,0,.6)}}
 :root[data-theme="dark"]{--gold-line:#a8873f;--glow:rgba(255,170,80,.16);--grain:rgba(0,0,0,.18);--shadow:rgba(0,0,0,.6)}
-body{background-color:var(--paper);background-image:radial-gradient(ellipse 90% 60% at 50% 0%,var(--glow),transparent 70%),repeating-linear-gradient(0deg,var(--grain) 0 1px,transparent 1px 5px);background-attachment:fixed;min-height:100%}
+body{background-color:var(--paper);min-height:100%}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(ellipse 90% 60% at 50% 0%,var(--glow),transparent 70%),repeating-linear-gradient(0deg,var(--grain) 0 1px,transparent 1px 5px);transform:translateZ(0)}
 main{padding-top:28px}
 
 /* masthead */
 .mast{display:block;text-align:center;border:0;box-shadow:none;padding:0;margin:0 0 34px}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:22px}
 .topline .link{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule-strong);padding:0 0 1px}
-.topline .link:hover{color:var(--ink)}
+@media (hover:hover){.topline .link:hover{color:var(--ink)}}
 .mast h1{font-size:clamp(38px,7vw,64px);font-weight:500;letter-spacing:.01em;line-height:1;margin:14px 0 8px}
 .tagline{margin:0 0 14px;font-size:14px;text-transform:uppercase;letter-spacing:.24em;color:var(--muted)}
 .orn{display:flex;align-items:center;gap:12px;color:var(--gold-line);max-width:520px;margin:0 auto}
@@ -206,7 +207,7 @@ textarea{border:1px solid var(--rule-strong);background:var(--card);line-height:
 /* tiles: letters with a wax seal */
 .board{gap:18px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .tile{--seal:var(--gold-line);position:relative;display:flex;flex-direction:column;gap:8px;border:1px solid var(--rule);border-left:1px solid var(--rule);padding:18px 20px 14px;box-shadow:0 1px 0 var(--rule),0 10px 22px -16px var(--shadow);transition:transform .15s,box-shadow .15s}
-.tile:hover{transform:translateY(-2px);box-shadow:0 1px 0 var(--rule),0 16px 28px -16px var(--shadow)}
+@media (hover:hover){.tile:hover{transform:translateY(-2px);box-shadow:0 1px 0 var(--rule),0 16px 28px -16px var(--shadow)}}
 .tile::after{content:"";position:absolute;top:16px;right:16px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),transparent 45%),var(--seal);box-shadow:0 1px 2px var(--shadow)}
 .tile.t-returned,.tile.t-revising{--seal:var(--red);border-left-color:var(--rule)}
 .tile.t-passed{--seal:var(--green);border-left-color:var(--rule)}
@@ -219,7 +220,7 @@ textarea{border:1px solid var(--rule-strong);background:var(--card);line-height:
 .picker{max-width:640px;margin:10px auto 0;gap:22px}
 #app > p:first-child{text-align:center;text-transform:uppercase;letter-spacing:.2em;font-size:14px;color:var(--muted)}
 .pick{padding:34px 20px 30px;border:1px solid var(--rule-strong);outline:1px solid var(--rule);outline-offset:-8px;box-shadow:0 18px 40px -26px var(--shadow);transition:transform .15s}
-.pick:hover{transform:translateY(-3px)}
+@media (hover:hover){.pick:hover{transform:translateY(-3px)}}
 .pick .seal{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 14px;border-radius:50%;font-family:var(--display);font-size:32px;color:#f6e9d0;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 50%),var(--red);box-shadow:0 0 0 4px var(--card),0 0 0 5px var(--gold-line),0 6px 12px var(--shadow)}
 .pick[data-who="jason"] .seal{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 50%),var(--blue)}
 .pick span:not(.seal){text-transform:uppercase;letter-spacing:.18em;font-size:13px}
@@ -258,7 +259,7 @@ summary{text-align:center;color:var(--muted);list-style-position:inside}
 /* Settings cog */
 .cogwrap{position:relative;margin-left:auto}
 .cog{background:none;border:1px solid transparent;color:var(--muted);padding:6px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
-.cog:hover,.cog[aria-expanded=true]{color:var(--ink);border-color:var(--rule-strong)}
+.cog[aria-expanded=true]{color:var(--ink);border-color:var(--rule-strong)}
 #settings{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:340px;background:var(--card);border:1px solid var(--rule-strong);box-shadow:0 14px 30px -12px var(--shadow,rgba(0,0,0,.3));padding:16px 18px;text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink);text-align:left}
 #settings .sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--rule);margin-bottom:6px}
 #settings h3{margin:0 0 8px;font-size:20px}
@@ -356,6 +357,25 @@ main{overflow-x:clip}
 .install-close{flex:none;width:34px;height:34px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer}
 @keyframes install-in{from{opacity:0;transform:translate(-50%,24px)}}
 @media (prefers-reduced-motion:reduce){.install{animation:none}}
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain;-webkit-text-size-adjust:100%}
+button,a,.tile,.pick,[data-act]{touch-action:manipulation}
+@media (hover:hover){.cog:hover{color:var(--ink);border-color:var(--rule-strong)}}
+.reply,input,textarea,select{font-size:max(16px,1em)}
+@media (max-width:600px){
+  main{padding-top:max(8px,env(safe-area-inset-top))}
+  .mast{margin-bottom:20px}
+  .mast h1{font-size:34px;margin:8px 0 4px}
+  .tagline{font-size:11px;letter-spacing:.18em;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.reading .mast .orn,body.reading .mast h1,body.reading .mast .tagline{display:none}
+  body.reading .mast{margin-bottom:12px}
+  .entrybar{align-items:center;flex-wrap:nowrap}
+  .entrybar .btn{padding:9px 16px}
+  .entrybar .cap{margin-left:auto;white-space:nowrap}
+  .review.wahrev{display:flex;flex-direction:column}
+  .review.wahrev>div:first-child{display:contents}
+  .review.wahrev>div:last-child{order:1}
+  .review.wahrev .revpanel,.review.wahrev .after{order:2}
+}
 </style>
 </head>
 <body>
@@ -612,7 +632,7 @@ function rubber(x,dim){var c=.55,s=x<0?-1:1;x=Math.abs(x);return s*(1-1/(x*c/dim
     if(G.kind!=='back')el.style.opacity='0';
     setTimeout(function(){
       swiped=false;
-      if(G.kind==='back'){el.style.transition='';el.style.transform='';el.classList.remove('armed','to-left');el.removeAttribute('data-hint');S.openId=null;pendingSel=null;render();window.scrollTo(0,0);return}
+      if(G.kind==='back'){el.style.transition='';el.style.transform='';el.classList.remove('armed','to-left');el.removeAttribute('data-hint');swipedBack=true;closePiece();return}
       if(G.kind==='note-wah'){var b=el.querySelector('[data-act=resp][data-val='+(dir>0?'accepted':'declined')+']');el.style.cssText='';if(b&&!b.classList.contains('on'))b.click();else render();return}
       if(G.kind==='note-jason'){var r=el.querySelector('[data-act=rm]');if(r)r.click();return}
       if(G.kind==='card-withdraw'){
@@ -730,7 +750,7 @@ function diffHtml(a,b){
 
 function viewEntry(e){
   var r=last(e);
-  var h='<div class="row" style="margin-bottom:12px"><button class="btn alt" data-act="back">Back</button>'
+  var h='<div class="row entrybar" style="margin-bottom:12px"><button class="btn alt" data-act="back">Back</button>'
     +(e.status==='sent'?'':'<span class="pill">'+({returned:'Returned to Wah',revising:'Wah is revising',passed:'Approved'}[e.status])+'</span>')
     +'<span class="cap">Round '+e.rounds.length+'</span></div>';
   if(e.title)h+='<h2 style="margin-top:0">'+esc(e.title)+'</h2>';
@@ -740,14 +760,14 @@ function viewEntry(e){
 
   if(jasonReviews){
     h+='<div class="bar" id="bar"><div class="sel" id="barSel"></div>'
-      +'<div class="row"><input type="text" id="barText" style="flex:1;min-width:200px" value="'+esc(S.barText)+'" placeholder="Your suggestion or comment" autocomplete="off">'
+      +'<div class="row"><input type="text" id="barText" style="flex:1;min-width:200px" value="'+esc(S.barText)+'" placeholder="Your note" autocomplete="off">'
       +'<button class="btn" data-act="mark">Add note</button></div></div>';
   }
 
   if(jasonReviews&&e.rounds.length>1){
     h+='<details open class="panel" style="margin-bottom:16px"><summary>What Wah changed</summary><div class="diff">'+diffHtml(e.rounds[e.rounds.length-2].text,r.text)+'</div></details>';
   }
-  h+='<div class="review"><div><div class="doc-wrap"><div class="doc'+(r.text.length>180?' long':'')+'" id="doc">'+segs(r.text,r.marks)+'</div>'+(e.status==='passed'?sealSvg(76):'')+'</div>';
+  h+='<div class="review'+(wahRevises?' wahrev':'')+'"><div><div class="doc-wrap"><div class="doc'+(r.text.length>180?' long':'')+'" id="doc">'+segs(r.text,r.marks)+'</div>'+(e.status==='passed'?sealSvg(76):'')+'</div>';
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
     if(S.overall||S.showOverall)h+='<textarea id="overall" style="min-height:90px;margin-top:16px" placeholder="Your overall comment on the piece">'+esc(S.overall)+'</textarea>';
@@ -760,7 +780,7 @@ function viewEntry(e){
   }
   if(wahRevises){
     var d=S.drafts[e.id]!==undefined?S.drafts[e.id]:lget('wd-draft:'+e.id)!==null?lget('wd-draft:'+e.id):(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text);
-    h+='<div class="panel" style="margin-top:16px"><h3>Your revision</h3>'
+    h+='<div class="panel revpanel" style="margin-top:16px"><h3>Your revision</h3>'
       +'<p class="cap">Make your changes here, then send it back for Jason to check.</p>'
       +'<textarea id="draftText" data-id="'+e.id+'">'+esc(d)+'</textarea>'
       +'<div class="row" style="margin-top:10px"><button class="btn" data-act="resubmit">Send back to Jason</button></div></div>';
@@ -791,6 +811,16 @@ function viewEntry(e){
 }
 
 /* ---------- render ---------- */
+var vtNow=false,listY=0;
+function shut(){S.openId=null;pendingSel=null;render();window.scrollTo(0,listY)}
+function closePiece(){if(history.state&&history.state.desk)history.back();else{swipedBack=false;shut()}}
+addEventListener('popstate',function(){if(!S.openId)return;if(S.settingsOpen){S.settingsOpen=false}
+  var bid=S.openId,dw=document.querySelector('.doc-wrap');
+  if(document.startViewTransition&&!reduced()&&!swipedBack){document.startViewTransition(function(){if(dw)dw.style.viewTransitionName='none';vtNow=true;shut();vtNow=false;var tl=document.querySelector('.tile[data-id="'+bid+'"]');if(tl)tl.style.viewTransitionName='piece'}).finished.then(function(){var tl=document.querySelector('.tile[data-id="'+bid+'"]');if(tl)tl.style.viewTransitionName=''})}
+  else shut();
+  swipedBack=false;
+});
+var swipedBack=false;
 function render(){
   setCheer();
   var active=document.activeElement, keep=null;
@@ -800,7 +830,7 @@ function render(){
   var who=document.getElementById('who');
   var app=document.getElementById('app');
   if(S.settingsOpen)renderSettings();
-  if(!S.who){who.textContent='';app.innerHTML=viewPicker();document.title='The Writing Desk';return}
+  if(!S.who){document.body.classList.remove('reading');who.textContent='';app.innerHTML=viewPicker();document.title='The Writing Desk';return}
   who.textContent=S.who==='wah'?'Wah’s desk':'Jason’s desk';
 
   var h='';
@@ -810,12 +840,13 @@ function render(){
 
   var e=S.openId?byEntry(S.openId):null;
   if(S.openId&&!e&&S.ready)S.openId=null;
+  document.body.classList.toggle('reading',!!e);
   if(S.db&&!S.ready&&!S.err)h+='<div class="board" aria-label="Opening the desk"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>';
   else if(e)h+=viewEntry(e);
   else h+=(S.who==='wah'?viewWahBoard():viewJasonQueue());
   app.innerHTML=h;
   var vk=S.who+'|'+(e?e.id:'board');
-  if(vk!==lastView){lastView=vk;app.classList.remove('viewin');void app.offsetWidth;app.classList.add('viewin')}
+  if(vk!==lastView){lastView=vk;app.classList.remove('viewin');if(!vtNow){void app.offsetWidth;app.classList.add('viewin')}}
 
   var n=S.who==='jason'?waiting().length:S.entries.filter(function(x){return x.status==='returned'}).length;
   document.title=(n?'('+n+') ':'')+'The Writing Desk';
@@ -970,16 +1001,10 @@ document.addEventListener('click',function(ev){
   if(act==='switch'){S.who=null;lset('wd-who','');S.openId=null;render();return}
   if(act==='open'&&document.startViewTransition&&!t._vt&&!reduced()){
     t.style.viewTransitionName='piece';
-    document.startViewTransition(function(){t._vt=1;t.click()});return;
+    document.startViewTransition(function(){t._vt=1;vtNow=true;t.click();vtNow=false});return;
   }
-  if(act==='back'&&document.startViewTransition&&!t._vt&&!reduced()&&S.openId){
-    var bid=S.openId,dw=document.querySelector('.doc-wrap');
-    document.startViewTransition(function(){if(dw)dw.style.viewTransitionName='none';t._vt=1;t.click();var tl=document.querySelector('.tile[data-id="'+bid+'"]');if(tl)tl.style.viewTransitionName='piece'})
-      .finished.then(function(){var tl=document.querySelector('.tile[data-id="'+bid+'"]');if(tl)tl.style.viewTransitionName=''});
-    return;
-  }
-  if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText=lget('wd-bar:'+S.openId)||'';S.overall=lget('wd-ov:'+S.openId)||'';S.showOverall=false;S.editNote=null;render();window.scrollTo(0,0);return}
-  if(act==='back'){S.openId=null;pendingSel=null;render();return}
+  if(act==='open'){listY=window.scrollY;S.openId=t.getAttribute('data-id');if(!(history.state&&history.state.desk))history.pushState({desk:S.openId},'');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText=lget('wd-bar:'+S.openId)||'';S.overall=lget('wd-ov:'+S.openId)||'';S.showOverall=false;S.editNote=null;render();window.scrollTo(0,0);return}
+  if(act==='back'){closePiece();return}
 
   if(!S.db){toast('The desk is not connected.');return}
 
