@@ -1,4 +1,21 @@
-/* Shows notifications and sets the icon badge. No offline caching. */
+/* Shows notifications and sets the icon badge, and keeps a copy of the app so it opens offline. */
+const CACHE = 'desk-v1';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+/* Network first, so updates show straight away; the saved copy is only used when offline. */
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('/') : Response.error()))),
+  );
+});
 self.addEventListener('push', (event) => {
   let data = {};
   try {

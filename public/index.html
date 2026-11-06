@@ -497,6 +497,7 @@ body.reading .mast{min-height:44px}
 .sendbtn .wax{margin:-8px 0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .sendorn{margin:26px auto 0}
 .sendorn+.sendrow{margin-top:18px}
+.banner.offline{border-color:var(--gold-line);background:var(--card);font-style:italic}
 </style>
 </head>
 <body>
@@ -814,6 +815,10 @@ document.addEventListener('focusin',function(ev){
   setTimeout(showPending,450);setTimeout(showPending,900);
 });
 
+addEventListener('offline',function(){render()});
+addEventListener('online',function(){render()});
+addEventListener('desk-outbox',function(){render()});
+
 /* ---------- hold a card for options ---------- */
 var lp={t:null,x:0,y:0,el:null,fired:false};
 function canWithdraw(e){return S.who==='wah'&&e.status==='sent'&&e.rounds.length===1}
@@ -1061,8 +1066,11 @@ function render(){
   if(cb.getAttribute('data-ini')!==ini){cb.setAttribute('data-ini',ini);cb.innerHTML=waxSeal(ini);cb.setAttribute('aria-label',(S.who==='wah'?'Wah':'Jason')+', settings')}
 
   var h='';
+  var pend=window.deskPending?deskPending():0;
+  if(!navigator.onLine)h+='<p class="banner offline">You’re offline. Anything you change is kept on this phone and sends when you’re back online.</p>';
+  else if(pend)h+='<p class="banner offline">Sending '+pend+' saved change'+(pend===1?'':'s')+'…</p>';
   if(!S.db)h+='<p class="banner">The desk cannot be reached. Check your connection and reload.</p>';
-  else if(!S.ready&&!S.err&&S.slow)h+='<p class="banner">The desk cannot be reached yet. What you see may be out of date.</p>';
+  else if(navigator.onLine&&!S.ready&&!S.err&&S.slow)h+='<p class="banner">The desk cannot be reached yet. What you see may be out of date.</p>';
   if(S.err)h+='<p class="banner">The desk reported a problem ('+esc(S.err)+'). Reload the page to try again.</p>';
 
   var e=S.openId?byEntry(S.openId):null;
@@ -1071,7 +1079,7 @@ function render(){
   document.getElementById('topBack').hidden=!e;
   document.body.classList.toggle('jlist',S.who==='jason'&&!e);
   var oj=document.getElementById('jscroll'),ojy=oj?oj.scrollTop:0,oa=document.getElementById('approvedBox'),oay=oa?oa.scrollTop:0;
-  if(S.db&&!S.ready&&!S.err)h+='<div class="board" aria-label="Opening the desk"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>';
+  if(S.db&&!S.ready&&!S.err&&!S.have)h+='<div class="board" aria-label="Opening the desk"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>';
   else if(e)h+=viewEntry(e);
   else h+=(S.who==='wah'?viewWahBoard():viewJasonQueue());
   app.innerHTML=h;
@@ -1435,6 +1443,7 @@ setThemeBtn();
     loadTimer=setTimeout(function(){if(!S.ready){S.slow=true;render()}},10000);
     db.collection('entries').onSnapshot(function(snap){
       S.entries=snap.docs.map(function(d){var o=d.data();o.id=d.id;return o}).filter(function(o){return o.rounds&&o.rounds.length});
+      S.have=true;
       if(!snap.metadata.fromCache){S.ready=true;clearTimeout(loadTimer);S.slow=false}
       render();
     },function(err){S.err=(err&&err.code)||'unknown';clearTimeout(loadTimer);render()});
