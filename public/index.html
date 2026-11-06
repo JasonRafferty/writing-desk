@@ -39,13 +39,13 @@
 @media (prefers-color-scheme: dark){
 :root:not([data-theme="light"]){
   color-scheme: dark;
-  --paper:#1c1611;
-  --card:#2a2119;
-  --ink:#eadfc8;
-  --muted:#b8a68a;
-  --rule:#4a3d2e;
-  --rule-strong:#7d6948;
-  --shade:#362b20;
+  --paper:#221811;
+  --card:#30241a;
+  --ink:#f2e3c6;
+  --muted:#c4ab86;
+  --rule:#56432e;
+  --rule-strong:#8f7247;
+  --shade:#3b2c1f;
   --red:#e8827a;
   --blue:#86aee6;
   --green:#a3c06f;
@@ -57,13 +57,13 @@
 }
 :root[data-theme="dark"]{
   color-scheme: dark;
-  --paper:#1c1611;
-  --card:#2a2119;
-  --ink:#eadfc8;
-  --muted:#b8a68a;
-  --rule:#4a3d2e;
-  --rule-strong:#7d6948;
-  --shade:#362b20;
+  --paper:#221811;
+  --card:#30241a;
+  --ink:#f2e3c6;
+  --muted:#c4ab86;
+  --rule:#56432e;
+  --rule-strong:#8f7247;
+  --shade:#3b2c1f;
   --red:#e8827a;
   --blue:#86aee6;
   --green:#a3c06f;
@@ -164,8 +164,8 @@ summary{cursor:pointer;font-family:var(--display);font-size:18px}
 
 /* ---------- Refined Victorian layer ---------- */
 :root{--gold-line:#b8954a;--glow:rgba(255,255,255,.55);--grain:rgba(120,90,40,.035);--shadow:rgba(60,40,10,.35)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gold-line:#a8873f;--glow:rgba(255,190,110,.07);--grain:rgba(0,0,0,.18);--shadow:rgba(0,0,0,.6)}}
-:root[data-theme="dark"]{--gold-line:#a8873f;--glow:rgba(255,190,110,.07);--grain:rgba(0,0,0,.18);--shadow:rgba(0,0,0,.6)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gold-line:#a8873f;--glow:rgba(255,170,80,.16);--grain:rgba(0,0,0,.18);--shadow:rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{--gold-line:#a8873f;--glow:rgba(255,170,80,.16);--grain:rgba(0,0,0,.18);--shadow:rgba(0,0,0,.6)}
 body{background-color:var(--paper);background-image:radial-gradient(ellipse 90% 60% at 50% 0%,var(--glow),transparent 70%),repeating-linear-gradient(0deg,var(--grain) 0 1px,transparent 1px 5px);background-attachment:fixed;min-height:100%}
 main{padding-top:28px}
 
@@ -273,6 +273,33 @@ summary{text-align:center;color:var(--muted);list-style-position:inside}
 @media (max-width:600px){
   #settings{position:fixed;inset:0;width:auto;top:0;border:0;padding:calc(18px + env(safe-area-inset-top)) 22px 22px;overflow:auto;z-index:50}
 }
+/* 12: circled note numbers in the text */
+.doc sup.n{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;border:1px solid var(--red);border-radius:50%;font-size:11px;line-height:1;vertical-align:super;margin:0 2px;background:var(--card)}
+/* 7: drop cap */
+.doc.long::first-letter{float:left;font-family:var(--display);font-size:3.3em;line-height:.82;padding:.08em .1em 0 0;color:var(--red)}
+/* 8: wax seal */
+.wax{display:inline-block;filter:drop-shadow(0 2px 2px var(--shadow))}
+.doc-wrap{position:relative}
+.doc-wrap .wax{position:absolute;right:-14px;top:-18px;transform:rotate(-12deg)}
+.toastseal{vertical-align:middle;margin-right:8px}
+/* approved tiles carry a small seal */
+.tile.t-passed::after{display:none}
+.tile .wax{position:absolute;top:10px;right:10px;transform:rotate(-10deg)}
+/* 9: empty states */
+.clear{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0 6px;color:var(--muted);text-align:center}
+.clear svg{color:var(--gold-line)}
+.clear b{font-family:var(--display);font-weight:400;font-size:21px;color:var(--ink)}
+/* 10: loading placeholders */
+.ghost{height:118px;border:1px solid var(--rule);background:linear-gradient(100deg,var(--card) 30%,var(--shade) 50%,var(--card) 70%) 0 0/300% 100%;animation:shim 1.4s linear infinite}
+@keyframes shim{to{background-position:-150% 0}}
+/* 6: gentle motion */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.fresh{animation:rise .38s ease-out both}
+.viewin{animation:fadein .3s ease-out both}
+#tagline{transition:opacity .6s}
+#tagline.out{opacity:0}
+@media (prefers-reduced-motion:reduce){.fresh,.viewin,.ghost{animation:none}#tagline{transition:none}}
 </style>
 </head>
 <body>
@@ -281,7 +308,7 @@ summary{text-align:center;color:var(--muted);list-style-position:inside}
     <div class="topline"><span id="who"></span><div class="cogwrap"><button class="cog" id="cogBtn" data-act="cog" type="button" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><div id="settings" hidden></div></div></div>
     <div class="orn"><i></i></div>
     <h1>The Writing Desk</h1>
-    <p class="tagline">A correspondence in prose</p>
+    <p class="tagline" id="tagline">You are a wonderful writer</p>
     <div class="orn"><i></i></div>
   </header>
   <div id="app"></div>
@@ -326,8 +353,8 @@ var toastTimer=null, loadTimer=null;
 var pendingSel=null, holdSel=false, clearTimer=null;
 
 /* ---------- helpers ---------- */
-function toast(msg,undo){
-  var t=document.getElementById('toast');t.textContent=msg;t.classList.toggle('undo',!!undo);
+function toast(msg,undo,seal){
+  var t=document.getElementById('toast');t.textContent=msg;if(seal)t.insertAdjacentHTML('afterbegin','<span class="toastseal">'+sealSvg(28)+'</span>');t.classList.toggle('undo',!!undo);
   if(undo){var b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=function(){t.classList.remove('show','undo');undo()};t.appendChild(b)}
   t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show','undo')},undo?7000:2800)}
 function snap(e){var o=JSON.parse(JSON.stringify(e));delete o.id;return o}
@@ -335,7 +362,7 @@ function undoTo(id,old){chain=chain.then(function(){return old?S.db.collection('
 function keep(k,v){if(v)lset(k,v);else try{localStorage.removeItem(k)}catch(x){delete mem[k]}}
 function when(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}
 function last(e){return e.rounds[e.rounds.length-1]}
-function snippet(e){var t=e.rounds[0].text.replace(/\s+/g,' ').trim();var w=t.split(' ');return '“'+w.slice(0,7).join(' ')+(w.length>7?'…':'')+'”'}
+function snippet(e){var t=last(e).text.replace(/\s+/g,' ').trim();var w=t.split(' ');return '“'+w.slice(0,7).join(' ')+(w.length>7?'…':'')+'”'}
 function byEntry(id){for(var i=0;i<S.entries.length;i++)if(S.entries[i].id===id)return S.entries[i];return null}
 function orderedMarks(marks){return marks.slice().sort(function(a,b){var x=a.start<0?1e9:a.start,y=b.start<0?1e9:b.start;return x-y||a.id.localeCompare(b.id)})}
 function newId(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -378,7 +405,7 @@ function noteHtml(m,n,mode){
     :m.resp==='declined'?'<span class="pill p-dec">Declined</span>'
     :m.resp==='again'?'<span class="pill p-again">Asked to look again</span>':'';
   var body=m.comment||(m.replacement?'Try: '+m.replacement:(m.type==='strike'?'Remove this.':''));
-  var h='<div class="note" data-mid="'+m.id+'"><div class="nh"><span class="num">'+(m.start<0?'\u00a7':n)+'</span><span class="kind">Note</span>'+resp+'</div>';
+  var h='<div class="note'+fresh('n'+m.id)+'" data-mid="'+m.id+'"><div class="nh"><span class="num">'+(m.start<0?'\u00a7':n)+'</span><span class="kind">Note</span>'+resp+'</div>';
   if(m.quote)h+='<div class="q">\u201c'+esc(m.quote)+'\u201d</div>';
   if(mode==='jason'&&S.editNote===m.id){
     h+='<textarea id="edit-'+m.id+'">'+esc(body)+'</textarea>'
@@ -397,10 +424,42 @@ function noteHtml(m,n,mode){
   return h+'</div>';
 }
 function notesHtml(marks,mode,id){
-  if(!marks.length)return '<p class="empty">No notes yet.</p>';
+  if(!marks.length)return mode==='jason'?'<p class="empty">Select words in the passage to add a note.</p>':'';
   var order=orderedMarks(marks);
   return '<div class="notes"'+(id?' id="'+id+'"':'')+'>'+order.map(function(m,i){return noteHtml(m,i+1,mode)}).join('')+'</div>';
 }
+
+/* ---------- ornaments ---------- */
+function sealSvg(size){
+  return '<svg class="wax" width="'+size+'" height="'+size+'" viewBox="0 0 64 64" aria-hidden="true">'
+   +'<path fill="#8e1f1c" d="M32 3c4 0 5 3 8 4s7-1 9 2 0 6 2 8 6 3 6 7-3 5-3 8 3 5 2 9-5 4-7 6-1 6-4 8-6-1-9 1-4 5-8 5-5-3-8-4-7 1-9-2 0-6-2-8-6-3-6-7 3-5 3-8-3-5-2-9 5-4 7-6 1-6 4-8 6 1 9-1 4-5 8-5z"/>'
+   +'<circle cx="32" cy="32" r="18" fill="#a52a24" stroke="#6d1512" stroke-width="1.5"/>'
+   +'<circle cx="32" cy="32" r="14" fill="none" stroke="#e7b9a0" stroke-opacity=".45" stroke-width="1"/>'
+   +'<text x="32" y="38.5" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-size="17" fill="#f3d2bd" fill-opacity=".85">WD</text>'
+   +'<ellipse cx="25" cy="22" rx="7" ry="4" fill="#fff" fill-opacity=".18" transform="rotate(-30 25 22)"/></svg>';
+}
+function clearState(title,line){
+  return '<div class="clear"><svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
+   +'<path d="M50 6C34 10 22 24 17 44l4 2C28 28 38 16 50 6z"/><path d="M17 44l-3 10 7-8"/><path d="M28 30c4-1 8-1 12-4"/>'
+   +'<path d="M30 56h22M34 52h14v4H34z"/></svg><b>'+title+'</b><span>'+line+'</span></div>';
+}
+var seen={},lastView='';
+function fresh(id){if(seen[id])return '';seen[id]=1;return ' fresh'}
+
+/* ---------- motivation in the masthead ---------- */
+var CHEERS=['You are a wonderful writer','I believe in you','You can do this','One beautiful sentence at a time','Your words are worth the work','Every great novel was once a draft',
+ 'Keep going, it is getting good','Your voice is your own, and it is lovely','Write the next line, then the next','I am proud of you','Your story deserves to be told',
+ 'Brave words make the best chapters','You have a gift with words','The page is lucky to have you','Small steps still finish books','Trust your ear for a sentence',
+ 'Dickens rewrote too','You are further along than you think','Make it true, then make it beautiful','Today is a good day to write'];
+function setCheer(){
+  var el=document.getElementById('tagline');if(!el)return;
+  var t=CHEERS[Math.floor(Date.now()/600000)%CHEERS.length];
+  if(el.textContent===t)return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=t;return}
+  el.classList.add('out');setTimeout(function(){el.textContent=t;el.classList.remove('out')},600);
+}
+document.getElementById('tagline').textContent=CHEERS[Math.floor(Date.now()/600000)%CHEERS.length];
+setInterval(setCheer,20000);
 
 /* ---------- views ---------- */
 function viewPicker(){
@@ -410,16 +469,16 @@ function viewPicker(){
 }
 
 function tile(e,cls,flag){
-  return '<button class="tile '+cls+'" data-act="open" data-id="'+e.id+'">'
+  return '<button class="tile '+cls+fresh('t'+e.id+e.status)+'" data-act="open" data-id="'+e.id+'">'
    +'<span class="t-status">'+(flag||'')+'</span>'
    +(e.title?'<span class="t-title">'+esc(e.title)+'</span>':'')
    +'<span class="t-quote">'+esc(snippet(e))+'</span>'
-   +'<span class="t-meta">'+esc(when(e.updatedAt||e.createdAt))+'</span></button>';
+   +'<span class="t-meta">'+esc(when(e.updatedAt||e.createdAt))+'</span>'+(e.status==='passed'?sealSvg(34):'')+'</button>';
 }
 
 function wahSection(title,hint,list,flagFn){
   var h='<section class="panel"><h2>'+title+' ('+list.length+')</h2><p class="cap">'+hint+'</p>';
-  if(!list.length)return h+'<p class="empty">Nothing here.</p></section>';
+  if(!list.length)return h+'<p class="empty" style="text-align:center">All clear.</p></section>';
   return h+'<div class="board">'+list.map(function(e){var f=flagFn(e);return tile(e,'t-'+e.status,f)}).join('')+'</div></section>';
 }
 function viewWahBoard(){
@@ -445,7 +504,7 @@ function waiting(){return S.entries.filter(function(e){return e.status==='sent'}
 function viewJasonQueue(){
   var list=waiting();
   var h='<h2>On your desk ('+list.length+')</h2>';
-  if(!list.length)h+='<p class="empty">Nothing waiting. This page updates by itself when Wah sends something.</p>';
+  if(!list.length)h+=clearState('The desk is clear','Nothing waiting. New pieces from Wah appear here by themselves.');
   else h+='<div class="board">'+list.map(function(e){
     var r=e.rounds.length;
     return tile(e,'',r>1?'Round '+r+', revised by Wah':'New');
@@ -502,7 +561,7 @@ function viewEntry(e){
   if(jasonReviews&&e.rounds.length>1){
     h+='<details open class="panel" style="margin-bottom:16px"><summary>What Wah changed</summary><div class="diff">'+diffHtml(e.rounds[e.rounds.length-2].text,r.text)+'</div></details>';
   }
-  h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
+  h+='<div class="review"><div><div class="doc-wrap"><div class="doc'+(r.text.length>180?' long':'')+'" id="doc">'+segs(r.text,r.marks)+'</div>'+(e.status==='passed'?sealSvg(76):'')+'</div>';
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
     if(S.overall||S.showOverall)h+='<textarea id="overall" style="min-height:90px;margin-top:16px" placeholder="Your overall comment on the piece">'+esc(S.overall)+'</textarea>';
@@ -528,7 +587,8 @@ function viewEntry(e){
   }
   h+='</div><div>';
 
-  h+='<h2 class="nh2">Notes</h2>'+notesHtml(r.marks,jasonReviews?'jason':wahRevises?'wah':'read','mainNotes');
+  if(r.marks.length||jasonReviews)h+='<h2 class="nh2">Notes</h2>';
+  h+=notesHtml(r.marks,jasonReviews?'jason':wahRevises?'wah':'read','mainNotes');
 
   if(jasonReviews){
     if(e.rounds.length>1){
@@ -558,14 +618,17 @@ function render(){
 
   var h='';
   if(!S.db)h+='<p class="banner">The desk cannot be reached. Check your connection and reload.</p>';
-  else if(!S.ready&&!S.err)h+='<p class="banner">'+(S.slow?'The desk cannot be reached yet. What you see may be out of date.':'Opening the desk…')+'</p>';
+  else if(!S.ready&&!S.err&&S.slow)h+='<p class="banner">The desk cannot be reached yet. What you see may be out of date.</p>';
   if(S.err)h+='<p class="banner">The desk reported a problem ('+esc(S.err)+'). Reload the page to try again.</p>';
 
   var e=S.openId?byEntry(S.openId):null;
   if(S.openId&&!e&&S.ready)S.openId=null;
-  if(e)h+=viewEntry(e);
+  if(S.db&&!S.ready&&!S.err)h+='<div class="board" aria-label="Opening the desk"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>';
+  else if(e)h+=viewEntry(e);
   else h+=(S.who==='wah'?viewWahBoard():viewJasonQueue());
   app.innerHTML=h;
+  var vk=S.who+'|'+(e?e.id:'board');
+  if(vk!==lastView){lastView=vk;app.classList.remove('viewin');void app.offsetWidth;app.classList.add('viewin')}
 
   var n=S.who==='jason'?waiting().length:S.entries.filter(function(x){return x.status==='returned'}).length;
   document.title=(n?'('+n+') ':'')+'The Writing Desk';
@@ -767,7 +830,7 @@ document.addEventListener('click',function(ev){
     var ov=S.overall.trim(),old=snap(e),sid=e.id,again=function(){undoTo(sid,old)};
     keep('wd-ov:'+sid,'');keep('wd-bar:'+sid,'');
     if(!last(e).marks.length&&!ov){
-      save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.',again)});
+      save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.',again,true)});
     }else{
       save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now();if(ov)r.overall=ov})}).then(function(){toast('Sent back to Wah.',again)});
     }
