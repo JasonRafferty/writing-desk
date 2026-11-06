@@ -1,0 +1,17 @@
+services:
+  writing-desk:
+    build: .
+    container_name: writing-desk
+    restart: unless-stopped
+    volumes:
+      - writing-desk-data:/data
+    networks:
+      - cloudflare_tunnel
+
+volumes:
+  writing-desk-data:
+
+networks:
+  cloudflare_tunnel:
+    name: jrapp-remote-access_default
+    external: true
