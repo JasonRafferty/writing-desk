@@ -500,6 +500,12 @@ body.reading .mast{min-height:44px}
 .banner.offline{border-color:var(--gold-line);background:var(--card);font-style:italic}
 .tile .t-meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .t-read{text-align:right;white-space:nowrap}
+.sendrow2{margin-top:10px;justify-content:space-between;align-items:center}
+.askbtn{min-width:0}
+.askbtn.has{border-color:var(--gold-line);color:var(--ink)}
+.askbox{margin-top:10px;min-height:80px;font-size:18px;font-style:italic;border-left:3px solid var(--gold)}
+.askread{margin:0 0 16px}
+.t-ask{color:var(--red);font-style:italic;text-transform:none;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -555,7 +561,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 var S={
   who:lget('wd-who'),
   db:null, ready:false, slow:false, err:null, canWrite:true,
-  entries:[], openId:null, composeText:lget('wd-compose')||'', composeTitle:lget('wd-ctitle')||'', editNote:null,
+  entries:[], openId:null, composeText:lget('wd-compose')||'', composeTitle:'', askOpen:{}, editNote:null,
   drafts:{}, dirty:{}, showApproved:false, confirmWithdraw:null, confirmApprove:null, barText:'', overall:'', showOverall:false
 };
 var chain=Promise.resolve();
@@ -895,11 +901,17 @@ function viewPicker(){
    +'<button class="pick" data-act="pick" data-who="jason"><span class="seal">J</span><b>Jason</b><span>the editor</span></button></div>';
 }
 
+/* Wah's optional note to Jason: what she wants him to check */
+function askText(k){return lget('wd-ask:'+k)||''}
+function askLabel(k){return askText(k).trim()?'Notes ✓':'Notes'}
+function askBox(k){if(!S.askOpen[k]&&!askText(k).trim())return '';return '<textarea class="askbox" id="ask-'+k+'" data-ask="'+k+'" placeholder="Anything you’d like Jason to look at?">'+esc(askText(k))+'</textarea>'}
+function sendRow(act,label,k){return '<div class="row sendrow2"><button class="btn" data-act="'+act+'">'+label+'</button><button type="button" class="btn alt askbtn'+(askText(k).trim()?' has':'')+'" data-act="askToggle" data-k="'+k+'">'+askLabel(k)+'</button></div>'}
+function askTake(k){var v=askText(k).trim();keep('wd-ask:'+k,'');delete S.askOpen[k];return v}
 function readTime(t){var w=(t.trim().match(/\S+/g)||[]).length,m=Math.round(w/220);return m<1?'Under a minute':m+' min read'}
 function tile(e,cls,flag){
   var sw=(S.who==='wah'&&e.status==='sent'&&e.rounds.length===1)?'withdraw':'none';
   return '<button class="tile '+cls+(isPinned(e.id)?' pinned':'')+fresh('t'+e.id+e.status)+'" data-swipe="card-'+sw+'" data-act="open" data-id="'+e.id+'">'
-   +'<span class="t-status">'+(flag||'')+'</span>'
+   +'<span class="t-status">'+(flag||'')+(S.who==='jason'&&e.status==='sent'&&last(e).ask?'<span class="t-ask"> · Note from Wah</span>':'')+'</span>'
    +(e.title?'<span class="t-title">'+esc(e.title)+'</span>':'')
    +'<span class="t-quote">'+esc(snippet(e))+'</span>'
    +'<span class="t-meta"><span>'+esc(when(e.updatedAt||e.createdAt))+'</span><span class="t-read">'+readTime(last(e).text)+'</span></span>'+(e.status==='passed'?sealSvg(34):'')+'</button>';
@@ -916,9 +928,8 @@ function viewWahBoard(){
   var theirs=pinFirst(S.entries.filter(function(e){return e.status==='sent'}).sort(recent));
   var done=pinFirst(S.entries.filter(function(e){return e.status==='passed'}).sort(recent));
   var h='<div class="panel"><h2>A New Passage</h2>'
- +'<textarea rows="1" class="line" id="composeTitle" style="width:100%;margin-bottom:10px" placeholder="Title or chapter (optional)" enterkeyhint="next" autocomplete="off">'+esc(S.composeTitle)+'</textarea>'
    +'<textarea id="composeText" placeholder="Paste or write a sentence or paragraph here…">'+esc(S.composeText)+'</textarea>'
-   +'<div class="row" style="margin-top:10px"><button class="btn" data-act="submitNew">Send to Jason</button></div></div>';
+   +askBox('new')+sendRow('submitNew','Send to Jason','new')+'</div>';
   h+=wahSection('Needs you','Notes from Jason to read and answer.',mine,function(e){
     var m=last(e).marks,n=m.filter(function(x){return x.resp}).length;
     return e.status==='returned'?m.length+' note'+(m.length===1?'':'s')+' from Jason':n+' of '+m.length+' answered';
@@ -994,6 +1005,7 @@ function viewEntry(e){
   if(jasonReviews&&e.rounds.length>1){
     h+='<details open class="panel" style="margin-bottom:16px"><summary>What Wah changed</summary><div class="diff">'+diffHtml(e.rounds[e.rounds.length-2].text,r.text)+'</div></details>';
   }
+  if(r.ask)h+='<div class="pso read askread"><div class="psl">Wah asks</div><p>'+esc(r.ask)+'</p><span class="cap">Wah</span></div>';
   h+='<div class="review'+(wahRevises?' wahrev':'')+'"><div><div class="doc-wrap"><div class="doc'+(r.text.length>180?' long':'')+'" id="doc">'+segs(r.text,r.marks)+'</div>'+(e.status==='passed'?sealSvg(76):'')+'</div>';
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
@@ -1009,7 +1021,7 @@ function viewEntry(e){
     h+='<div class="panel revpanel" style="margin-top:16px"><h3>Your revision</h3>'
       +'<p class="cap">Make your changes here, then send it back for Jason to check.</p>'
       +'<textarea id="draftText" data-id="'+e.id+'">'+esc(d)+'</textarea>'
-      +'<div class="row" style="margin-top:10px"><button class="btn" data-act="resubmit">Send back to Jason</button></div></div>';
+      +askBox(e.id)+sendRow('resubmit','Send back to Jason',e.id)+'</div>';
   }
   if(e.status==='passed'){
     h+='<div class="row" style="margin-top:12px"><button class="btn" data-act="copy">Copy approved text</button></div>';
@@ -1300,13 +1312,16 @@ document.addEventListener('click',function(ev){
 
   if(!S.db){toast('The desk is not connected.');return}
 
+  if(act==='askToggle'){var k=t.getAttribute('data-k');if(askText(k).trim()){var ab=document.getElementById('ask-'+k);if(ab)ab.focus();return}
+    S.askOpen[k]=!S.askOpen[k];render();var ab2=document.getElementById('ask-'+k);if(ab2)ab2.focus();return}
   if(act==='submitNew'){
     var text=S.composeText.replace(/\s+$/,'');
     if(!text.trim()){toast('Write something first.');return}
     var now=Date.now(),id=newId('e');
-    var doc={title:S.composeTitle.trim(),status:'sent',createdAt:now,updatedAt:now,draft:'',draftDirty:false,rounds:[{text:text,submittedAt:now,marks:[]}]};
-    S.composeText='';S.composeTitle='';keep('wd-compose','');keep('wd-ctitle','');
-    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){toast('Sent to Jason.',function(){undoTo(id,null);S.composeText=text;S.composeTitle=doc.title;render()})}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))});
+    var ask=askTake('new'),r0={text:text,submittedAt:now,marks:[]};if(ask)r0.ask=ask;
+    var doc={title:'',status:'sent',createdAt:now,updatedAt:now,draft:'',draftDirty:false,rounds:[r0]};
+    S.composeText='';keep('wd-compose','');
+    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){toast('Sent to Jason.',function(){undoTo(id,null);S.composeText=text;keep('wd-compose',text);if(ask)keep('wd-ask:new',ask);render()})}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))});
     render();return;
   }
 
@@ -1375,7 +1390,7 @@ document.addEventListener('click',function(ev){
     var nt=(ta?ta.value:(S.drafts[e.id]||last(e).text)).replace(/\s+$/,'');
     if(!nt.trim()){toast('The revision is empty.');return}
     var rounds2=JSON.parse(JSON.stringify(e.rounds));
-    rounds2.push({text:nt,submittedAt:Date.now(),marks:[]});
+    var ask2=askTake(e.id),nr2={text:nt,submittedAt:Date.now(),marks:[]};if(ask2)nr2.ask=ask2;rounds2.push(nr2);
     delete S.drafts[e.id];S.dirty[e.id]=false;keep('wd-draft:'+e.id,'');
     var old2=snap(e),sid2=e.id;
     save(e.id,{status:'sent',draft:'',draftDirty:false,rounds:rounds2}).then(function(){toast('Sent back to Jason.',function(){undoTo(sid2,old2)})});
@@ -1420,7 +1435,7 @@ document.addEventListener('input',function(ev){
   var t=ev.target;
   if(t.classList&&t.classList.contains('line')){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
   if(t.id==='composeText'){S.composeText=t.value;keep('wd-compose',t.value)}
-  if(t.id==='composeTitle'){S.composeTitle=t.value;keep('wd-ctitle',t.value)}
+  if(t.hasAttribute&&t.hasAttribute('data-ask')){var k=t.getAttribute('data-ask');keep('wd-ask:'+k,t.value);var bb=document.querySelector('[data-act=askToggle][data-k="'+k+'"]');if(bb){bb.textContent=askLabel(k);bb.classList.toggle('has',!!t.value.trim())}}
   if(t.id==='barText'){S.barText=t.value;keep('wd-bar:'+S.openId,t.value)}
   if(t.id==='overall'){
     S.overall=t.value;keep('wd-ov:'+S.openId,t.value);
