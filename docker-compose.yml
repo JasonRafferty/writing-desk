@@ -1,0 +1,8 @@
+services:
+  writing-desk:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8085:3000"
+    volumes:
+      - ./data:/data
