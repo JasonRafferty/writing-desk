@@ -522,7 +522,10 @@ body.reading .mast{min-height:44px}
 .tapedit{cursor:text}
 .docedit{display:block;width:100%;min-height:200px;resize:vertical;font:inherit;line-height:inherit;color:var(--ink);outline:none;box-shadow:inset 0 0 0 2px var(--gold-line)}
 .editbar{display:flex;align-items:center;gap:10px;margin-top:8px}
-.editbar .editlink:last-child{margin-left:auto}
+.editbar>:last-child{margin-left:auto}
+.editbtn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:3px;border:0;background:var(--card);color:var(--ink);font-family:var(--body);font-size:16px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--rule-strong),0 6px 14px -10px var(--shadow);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.editbtn:active{transform:scale(.95)}
+.editbtn.on{background:var(--ink);color:var(--card);box-shadow:inset 0 0 0 1px var(--ink),inset 0 0 0 2px var(--gold-line)}
 .editlink{background:none;border:0;padding:6px 0;font-family:var(--body);font-size:16px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:3px;cursor:pointer}
 .progress{text-align:center;color:var(--muted);font-style:italic;margin:14px 0 0}
 .progress.all{color:#3f6b3a}
@@ -1043,9 +1046,9 @@ function viewEntry(e){
   if(wahRevises){dtext=draftOf(e);S.curDraft=dtext;dmarks=remap(r.marks,dtext)}
   h+='<div class="review'+(wahRevises?' wahrev':'')+'"><div>';
   if(wahRevises&&S.editing===e.id)h+='<div class="doc-wrap"><textarea class="doc docedit'+(dtext.length>180?' long':'')+'" id="draftText" data-id="'+e.id+'">'+esc(dtext)+'</textarea></div>'
-    +'<div class="editbar"><span class="cap">Editing</span><button type="button" class="editlink" data-act="doneEdit">Done</button></div>';
+    +'<div class="editbar"><span class="cap">Editing</span><button type="button" class="editbtn on" data-act="doneEdit"><span>Done</span></button></div>';
   else{h+='<div class="doc-wrap"><div class="doc'+(dtext.length>180?' long':'')+(wahRevises?' tapedit':'')+'" id="doc"'+(wahRevises?' data-act="editText"':'')+'>'+segs(dtext,dmarks)+'</div>'+(e.status==='passed'?sealSvg(76):'')+'</div>';
-    if(wahRevises)h+='<div class="editbar">'+(dtext!==r.text?'<span class="cap">Edited</span><button type="button" class="editlink" data-act="revert">Revert</button>':'<span></span>')+'<button type="button" class="editlink" data-act="editText">Edit text</button></div>';}
+    if(wahRevises)h+='<div class="editbar">'+(dtext!==r.text?'<span class="cap">Edited</span><button type="button" class="editlink" data-act="revert">Revert</button>':'<span></span>')+'<button type="button" class="editbtn" data-act="editText"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit text</span></button></div>';}
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
     if(S.overall||S.showOverall)h+='<div class="pso"><div class="psl">P.S.</div><textarea id="overall" placeholder="Write to her about the piece as a whole">'+esc(S.overall)+'</textarea></div>';
