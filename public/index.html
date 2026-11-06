@@ -837,11 +837,12 @@ function openSheet(id,el){
   }
   if(canWithdraw(e))h+='<button type="button" data-sh="withdraw" class="danger">Withdraw</button>';
   h+='<button type="button" data-sh="close" class="cancel">Cancel</button></div>';
-  var w=document.createElement('div');w.id='sheet';w.setAttribute('data-id',id);w.innerHTML=h;document.body.appendChild(w);
+  var w=document.createElement('div');w.id='sheet';w.setAttribute('data-id',id);w.innerHTML=h;document.body.appendChild(w);history.pushState({desk:'sheet'},'');
   requestAnimationFrame(function(){w.classList.add('open')});
 }
-function closeSheet(){
-  var w=document.getElementById('sheet');if(!w)return;
+function closeSheet(fromPop){
+  var w=document.getElementById('sheet');if(!w||w.closing)return;w.closing=true;
+  if(!fromPop&&history.state&&history.state.desk==='sheet')history.back();
   w.classList.remove('open');[].forEach.call(document.querySelectorAll('.tile.held'),function(x){x.classList.remove('held')});
   setTimeout(function(){w.remove()},reduced()?0:260);
 }
@@ -1043,8 +1044,19 @@ var vtNow=false,listY=0;
 function getListY(){var j=document.getElementById('jscroll');return j&&j.scrollHeight>j.clientHeight?-j.scrollTop-1:window.scrollY}
 function setListY(y){if(y<0){var j=document.getElementById('jscroll');if(j)j.scrollTop=-y-1}else window.scrollTo(0,y)}
 function shut(){S.openId=null;pendingSel=null;render();setListY(listY)}
-function closePiece(){if(history.state&&history.state.desk)history.back();else{swipedBack=false;shut()}}
-addEventListener('popstate',function(){if(!S.openId)return;if(S.settingsOpen){S.settingsOpen=false}
+function closePiece(){if(history.state&&history.state.desk===S.openId)history.back();else{swipedBack=false;shut()}}
+/* Settings and the card menu get their own history step, so the back gesture closes them instead of leaving. */
+function setSettings(open){
+  if(open===S.settingsOpen)return;
+  if(open){S.settingsOpen=true;history.pushState({desk:'settings'},'');renderSettings();return}
+  if(history.state&&history.state.desk==='settings')history.back();else{S.settingsOpen=false;renderSettings()}
+}
+var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone&&!(history.state&&history.state.desk)){history.replaceState({desk:'base'},'');history.pushState({desk:'root'},'')}
+addEventListener('popstate',function(){
+  if(S.settingsOpen){S.settingsOpen=false;renderSettings();return}
+  if(document.getElementById('sheet')){closeSheet(true);return}
+  if(!S.openId){if(standalone&&!(history.state&&history.state.desk==='root'))history.pushState({desk:'root'},'');return}
   var bid=S.openId,dw=document.querySelector('.doc-wrap');
   if(document.startViewTransition&&!reduced()&&!swipedBack){document.startViewTransition(function(){if(dw)dw.style.viewTransitionName='none';vtNow=true;shut();vtNow=false;var tl=document.querySelector('.tile[data-id="'+bid+'"]');if(tl)tl.style.viewTransitionName='piece'}).finished.then(function(){var tl=document.querySelector('.tile[data-id="'+bid+'"]');if(tl)tl.style.viewTransitionName=''})}
   else shut();
@@ -1272,7 +1284,7 @@ document.addEventListener('click',function(ev){
   var act=t.getAttribute('data-act');
   var e=S.openId?byEntry(S.openId):null;
 
-  if(act==='cog'){S.settingsOpen=!S.settingsOpen;renderSettings();return}
+  if(act==='cog'){setSettings(!S.settingsOpen);return}
   if(act==='setTheme'){var nt=t.getAttribute('data-v');document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);renderSettings();layoutMargin();return}
   if(act==='setWho'){var nw=t.getAttribute('data-v');if(nw===S.who)return;S.who=nw;lset('wd-who',nw);S.openId=null;pendingSel=null;render();if(lget('wd-push')&&pushReady()&&Notification.permission==='granted')turnOnPush(true);return}
   if(act==='pushTest'){fetch('/api/push/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who:S.who})}).then(function(r){toast(r.ok?'Test sent. It should arrive in a few seconds.':'Could not send a test.')});return}
@@ -1283,7 +1295,7 @@ document.addEventListener('click',function(ev){
     t.style.viewTransitionName='piece';
     document.startViewTransition(function(){t._vt=1;vtNow=true;t.click();vtNow=false});return;
   }
-  if(act==='open'){listY=getListY();S.openId=t.getAttribute('data-id');if(!(history.state&&history.state.desk))history.pushState({desk:S.openId},'');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText=lget('wd-bar:'+S.openId)||'';S.overall=lget('wd-ov:'+S.openId)||'';S.showOverall=false;S.editNote=null;render();window.scrollTo(0,0);return}
+  if(act==='open'){listY=getListY();S.openId=t.getAttribute('data-id');if(!(history.state&&history.state.desk===S.openId))history.pushState({desk:S.openId},'');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText=lget('wd-bar:'+S.openId)||'';S.overall=lget('wd-ov:'+S.openId)||'';S.showOverall=false;S.editNote=null;render();window.scrollTo(0,0);return}
   if(act==='back'){closePiece();return}
 
   if(!S.db){toast('The desk is not connected.');return}
@@ -1397,10 +1409,10 @@ document.addEventListener('click',function(ev){
     if(c){var cr=c.getBoundingClientRect();if(cr.top<0||cr.bottom>innerHeight)c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}}
 },true);
 document.addEventListener('pointerdown',function(ev){
-  if(S.settingsOpen&&!(ev.target.closest&&ev.target.closest('.cogwrap'))){S.settingsOpen=false;renderSettings()}
+  if(S.settingsOpen&&!(ev.target.closest&&ev.target.closest('.cogwrap'))){setSettings(false)}
 });
 document.addEventListener('keydown',function(ev){
-  if(ev.key==='Escape'&&S.settingsOpen){S.settingsOpen=false;renderSettings();document.getElementById('cogBtn').focus();return}
+  if(ev.key==='Escape'&&S.settingsOpen){setSettings(false);document.getElementById('cogBtn').focus();return}
   if(ev.key==='Enter'&&ev.target.id==='barText'){ev.preventDefault();var b=document.querySelector('#bar [data-act=mark]');if(b)b.click()}
   else if(ev.key==='Enter'&&ev.target.classList&&ev.target.classList.contains('line')){ev.preventDefault();if(ev.target.id==='composeTitle'){var c=document.getElementById('composeText');if(c)c.focus()}else ev.target.blur()}
 });
