@@ -426,6 +426,8 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
 .backlink{display:block;background:none;border:0;padding:4px 0;margin:0 0 10px;font-family:var(--body);font-size:17px;color:var(--muted);cursor:pointer}
 .backlink:hover{color:var(--ink)}
 @media (hover:none),(pointer:coarse){.pconly{display:none}}
+textarea.line{min-height:0;height:auto;resize:none;overflow:hidden;line-height:1.4;padding:8px 12px;border:1px solid var(--rule-strong);border-radius:2px;background:var(--card);display:block}
+textarea.line:focus{outline:2px solid var(--blue);outline-offset:0}
 </style>
 </head>
 <body>
@@ -555,7 +557,7 @@ function noteHtml(m,n,mode){
   }else if(mode==='wah'){
     function b(val,label){return '<button class="btn alt'+(m.resp===val?' on':'')+'" data-act="resp" data-id="'+m.id+'" data-val="'+val+'">'+label+'</button>'}
     h+='<div class="acts">'+b('accepted','Accept')+b('declined','Decline')+b('again','Ask again')+'</div>'
-      +'<input type="text" class="reply" id="reply-'+m.id+'" data-id="'+m.id+'" placeholder="Reply to Jason (optional)" autocomplete="off" value="'+esc(m.reply||'')+'">';
+      +'<textarea rows="1" class="reply line" id="reply-'+m.id+'" data-id="'+m.id+'" placeholder="Reply to Jason (optional)" enterkeyhint="done" autocomplete="off">'+esc(m.reply||'')+'</textarea>';
   }
   return h+'</div>';
 }
@@ -744,7 +746,7 @@ function viewWahBoard(){
   var theirs=S.entries.filter(function(e){return e.status==='sent'}).sort(recent);
   var done=S.entries.filter(function(e){return e.status==='passed'}).sort(recent);
   var h='<div class="panel"><h2>A New Passage</h2>'
- +'<input type="text" id="composeTitle" style="width:100%;margin-bottom:10px" placeholder="Title or chapter (optional)" autocomplete="off" value="'+esc(S.composeTitle)+'">'
+ +'<textarea rows="1" class="line" id="composeTitle" style="width:100%;margin-bottom:10px" placeholder="Title or chapter (optional)" enterkeyhint="next" autocomplete="off">'+esc(S.composeTitle)+'</textarea>'
    +'<textarea id="composeText" placeholder="Paste or write a sentence or paragraph here…">'+esc(S.composeText)+'</textarea>'
    +'<div class="row" style="margin-top:10px"><button class="btn" data-act="submitNew">Send to Jason</button></div></div>';
   h+=wahSection('Needs you','Notes from Jason to read and answer.',mine,function(e){
@@ -812,7 +814,7 @@ function viewEntry(e){
 
   if(jasonReviews){
     h+='<div class="bar" id="bar"><div class="sel" id="barSel"></div>'
-      +'<div class="row"><input type="text" id="barText" style="flex:1;min-width:200px" value="'+esc(S.barText)+'" placeholder="Your note" autocomplete="off">'
+      +'<div class="row"><textarea rows="1" class="line" id="barText" style="flex:1;min-width:200px" placeholder="Your note" enterkeyhint="done" autocomplete="off">'+esc(S.barText)+'</textarea>'
       +'<button class="btn" data-act="mark">Add note</button></div></div>';
   }
 
@@ -1212,9 +1214,11 @@ document.addEventListener('pointerdown',function(ev){
 document.addEventListener('keydown',function(ev){
   if(ev.key==='Escape'&&S.settingsOpen){S.settingsOpen=false;renderSettings();document.getElementById('cogBtn').focus();return}
   if(ev.key==='Enter'&&ev.target.id==='barText'){ev.preventDefault();var b=document.querySelector('#bar [data-act=mark]');if(b)b.click()}
+  else if(ev.key==='Enter'&&ev.target.classList&&ev.target.classList.contains('line')){ev.preventDefault();if(ev.target.id==='composeTitle'){var c=document.getElementById('composeText');if(c)c.focus()}else ev.target.blur()}
 });
 document.addEventListener('input',function(ev){
   var t=ev.target;
+  if(t.classList&&t.classList.contains('line')){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
   if(t.id==='composeText'){S.composeText=t.value;keep('wd-compose',t.value)}
   if(t.id==='composeTitle'){S.composeTitle=t.value;keep('wd-ctitle',t.value)}
   if(t.id==='barText'){S.barText=t.value;keep('wd-bar:'+S.openId,t.value)}
