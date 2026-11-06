@@ -428,6 +428,18 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
 @media (hover:none),(pointer:coarse){.pconly{display:none}}
 textarea.line{min-height:0;height:auto;resize:none;overflow:hidden;line-height:1.4;padding:8px 12px;border:1px solid var(--rule-strong);border-radius:2px;background:var(--card);display:block}
 textarea.line:focus{outline:2px solid var(--blue);outline-offset:0}
+/* toast: a slim strip that sits on the note bar */
+#toast{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:3px;box-shadow:0 10px 26px -10px rgba(0,0,0,.45);overflow:hidden;font-size:17px;cursor:default}
+#toast .tmsg{flex:1}
+#toast button{margin:0 -6px 0 0;text-decoration:none;font-family:var(--body);font-weight:600;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);padding:6px 8px}
+#toast::after{content:'';position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--gold);opacity:.7;transform-origin:left;transform:scaleX(0)}
+#toast.show::after{animation:life var(--life,3s) linear forwards}
+@keyframes life{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (max-width:760px){
+  #toast,body:has(#bar) #toast{left:10px;right:10px;max-width:none;bottom:calc(var(--above,0px) + 10px + env(safe-area-inset-bottom));transform:translateY(14px)}
+  #toast.show,body:has(#bar) #toast.show{transform:none}
+}
+@media (prefers-reduced-motion:reduce){#toast.show::after{animation:none}}
 </style>
 </head>
 <body>
@@ -489,9 +501,12 @@ var pendingSel=null, holdSel=false, clearTimer=null;
 
 /* ---------- helpers ---------- */
 function toast(msg,undo,seal){
-  var t=document.getElementById('toast');t.textContent=msg;if(seal)t.insertAdjacentHTML('afterbegin','<span class="toastseal">'+sealSvg(28)+'</span>');t.classList.toggle('undo',!!undo);
+  var t=document.getElementById('toast');t.textContent='';var sp=document.createElement('span');sp.className='tmsg';sp.textContent=msg;t.appendChild(sp);if(seal)t.insertAdjacentHTML('afterbegin','<span class="toastseal">'+sealSvg(28)+'</span>');t.classList.toggle('undo',!!undo);
+  var bar=document.getElementById('bar');t.style.setProperty('--above',bar&&getComputedStyle(bar).position==='fixed'?bar.offsetHeight+'px':'0px');
+  t.style.setProperty('--life',(undo?5000:2600)+'ms');t.classList.remove('show');void t.offsetWidth;
   if(undo){var b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=function(){t.classList.remove('show','undo');undo()};t.appendChild(b)}
-  t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show','undo')},undo?7000:2800)}
+  t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show','undo')},undo?5000:2600)}
+document.getElementById('toast').addEventListener('click',function(ev){if(!ev.target.closest('button'))this.classList.remove('show','undo')});
 function snap(e){var o=JSON.parse(JSON.stringify(e));delete o.id;return o}
 function undoTo(id,old){chain=chain.then(function(){return old?S.db.collection('entries').doc(id).set(old):S.db.collection('entries').doc(id).delete()}).then(function(){toast('Undone.')}).catch(function(){toast('Could not undo.')})}
 function keep(k,v){if(v)lset(k,v);else try{localStorage.removeItem(k)}catch(x){delete mem[k]}}
