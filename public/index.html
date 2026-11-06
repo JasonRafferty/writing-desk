@@ -455,6 +455,22 @@ main{padding-top:max(14px,env(safe-area-inset-top))}
 @media (prefers-reduced-motion:reduce){.wseal{transition:none}}
 body:has(#app .pick) .topline{display:none}
 body.reading .mast{min-height:44px}
+/* hold-a-card options sheet */
+.tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tile.held{transform:scale(1.03);box-shadow:0 18px 34px -14px var(--shadow);z-index:2}
+.tile.pinned .t-status::before{content:'Pinned \00B7  ';color:var(--red)}
+#sheet{position:fixed;inset:0;z-index:70}
+.sheet-dim{position:absolute;inset:0;background:rgba(30,20,10,.38);opacity:0;transition:opacity .25s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--card);border-top:1px solid var(--rule-strong);box-shadow:0 -14px 30px -12px var(--shadow);padding:8px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.3,1);display:grid;gap:2px}
+#sheet.open .sheet-dim{opacity:1}#sheet.open .sheet{transform:none}
+.sheet-grip{width:40px;height:4px;border-radius:2px;background:var(--rule-strong);margin:2px auto 8px}
+.sheet-title{font-family:var(--display);font-size:18px;color:var(--muted);text-align:center;padding:0 8px 10px;border-bottom:1px solid var(--rule);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet button{background:none;border:0;border-bottom:1px solid var(--rule);padding:15px 8px;font:inherit;font-size:19px;color:var(--ink);text-align:center;cursor:pointer}
+.sheet button:active{background:var(--shade)}
+.sheet button:disabled{color:var(--muted)}
+.sheet button.danger{color:var(--red)}
+.sheet button.cancel{border:0;color:var(--muted);margin-top:4px}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-dim{transition:none}}
 </style>
 </head>
 <body>
@@ -733,6 +749,56 @@ function rubber(x,dim){var c=.55,s=x<0?-1:1;x=Math.abs(x);return s*(1-1/(x*c/dim
   }
 })();
 
+/* ---------- hold a card for options ---------- */
+var lp={t:null,x:0,y:0,el:null,fired:false};
+function canWithdraw(e){return S.who==='wah'&&e.status==='sent'&&e.rounds.length===1}
+function openSheet(id,el){
+  var e=byEntry(id);if(!e||document.getElementById('sheet'))return;
+  buzz(15);if(el)el.classList.add('held');
+  var h='<div class="sheet-dim" data-sh="close"></div><div class="sheet" role="dialog" aria-label="Options"><div class="sheet-grip"></div>'
+    +'<div class="sheet-title">'+esc(e.title||snippet(e))+'</div>'
+    +'<button type="button" data-sh="copy">Copy text</button>'
+    +'<button type="button" data-sh="pin">'+(isPinned(id)?'Unpin':'Pin to top')+'</button>';
+  if(S.who==='wah'&&e.status==='sent'){
+    var wait=Date.now()-(+(lget('wd-nudge:'+id)||0))<600000;
+    h+='<button type="button" data-sh="nudge"'+(wait?' disabled':'')+'>'+(wait?'Nudged':'Nudge Jason')+'</button>';
+  }
+  if(canWithdraw(e))h+='<button type="button" data-sh="withdraw" class="danger">Withdraw</button>';
+  h+='<button type="button" data-sh="close" class="cancel">Cancel</button></div>';
+  var w=document.createElement('div');w.id='sheet';w.setAttribute('data-id',id);w.innerHTML=h;document.body.appendChild(w);
+  requestAnimationFrame(function(){w.classList.add('open')});
+}
+function closeSheet(){
+  var w=document.getElementById('sheet');if(!w)return;
+  w.classList.remove('open');[].forEach.call(document.querySelectorAll('.tile.held'),function(x){x.classList.remove('held')});
+  setTimeout(function(){w.remove()},reduced()?0:260);
+}
+document.addEventListener('pointerdown',function(ev){
+  var el=ev.target.closest&&ev.target.closest('.tile[data-id]');if(!el||ev.button>0)return;
+  clearTimeout(lp.t);lp={x:ev.clientX,y:ev.clientY,el:el,fired:false,t:setTimeout(function(){lp.fired=true;openSheet(el.getAttribute('data-id'),el)},480)};
+});
+document.addEventListener('pointermove',function(ev){if(lp.t&&(Math.abs(ev.clientX-lp.x)>9||Math.abs(ev.clientY-lp.y)>9)){clearTimeout(lp.t);lp.t=null}});
+['pointerup','pointercancel','scroll'].forEach(function(n){document.addEventListener(n,function(){clearTimeout(lp.t);lp.t=null},true)});
+document.addEventListener('contextmenu',function(ev){
+  var el=ev.target.closest&&ev.target.closest('.tile[data-id]');if(!el)return;
+  ev.preventDefault();if(!lp.fired){lp.fired=true;clearTimeout(lp.t);openSheet(el.getAttribute('data-id'),el)}
+});
+document.addEventListener('click',function(ev){
+  if(lp.fired&&ev.target.closest&&ev.target.closest('.tile')){ev.preventDefault();ev.stopPropagation();lp.fired=false;return}
+  var b=ev.target.closest&&ev.target.closest('[data-sh]');if(!b)return;
+  ev.preventDefault();ev.stopPropagation();
+  var id=document.getElementById('sheet').getAttribute('data-id'),e=byEntry(id),a=b.getAttribute('data-sh');
+  closeSheet();lp.fired=false;
+  if(!e||a==='close')return;
+  if(a==='copy'){try{navigator.clipboard.writeText(last(e).text).then(function(){toast('Copied.')},function(){toast('Copy was refused.')})}catch(x){toast('Copy was refused.')}}
+  if(a==='pin'){var p=pins(),i=p.indexOf(id);if(i>=0)p.splice(i,1);else p.unshift(id);lset('wd-pins:'+S.who,JSON.stringify(p));render();toast(i>=0?'Unpinned.':'Pinned to the top.')}
+  if(a==='nudge'){lset('wd-nudge:'+id,String(Date.now()));
+    fetch('api/push/nudge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).then(function(r){toast(r.ok?'Jason has been nudged.':r.status===429?'You nudged him recently.':'Could not nudge.')},function(){toast('Could not nudge.')})}
+  if(a==='withdraw'&&canWithdraw(e)){var old=snap(e);
+    chain=chain.then(function(){return S.db.collection('entries').doc(id).delete()}).then(function(){toast('Withdrawn.',function(){undoTo(id,old)})}).catch(function(){toast('Could not withdraw.')})}
+},true);
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeSheet()});
+
 /* ---------- motivation in the masthead ---------- */
 var CHEERS=['You are a wonderful writer','I believe in you','You can do this','One beautiful sentence at a time','Your words are worth the work','Every great novel was once a draft',
  'Keep going, it is getting good','Your voice is your own, and it is lovely','Write the next line, then the next','I am proud of you','Your story deserves to be told',
@@ -758,7 +824,7 @@ function viewPicker(){
 
 function tile(e,cls,flag){
   var sw=(S.who==='wah'&&e.status==='sent'&&e.rounds.length===1)?'withdraw':'none';
-  return '<button class="tile '+cls+fresh('t'+e.id+e.status)+'" data-swipe="card-'+sw+'" data-act="open" data-id="'+e.id+'">'
+  return '<button class="tile '+cls+(isPinned(e.id)?' pinned':'')+fresh('t'+e.id+e.status)+'" data-swipe="card-'+sw+'" data-act="open" data-id="'+e.id+'">'
    +'<span class="t-status">'+(flag||'')+'</span>'
    +(e.title?'<span class="t-title">'+esc(e.title)+'</span>':'')
    +'<span class="t-quote">'+esc(snippet(e))+'</span>'
@@ -772,9 +838,9 @@ function wahSection(title,hint,list,flagFn){
 }
 function viewWahBoard(){
   var recent=function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)};
-  var mine=S.entries.filter(function(e){return e.status==='returned'||e.status==='revising'}).sort(recent);
-  var theirs=S.entries.filter(function(e){return e.status==='sent'}).sort(recent);
-  var done=S.entries.filter(function(e){return e.status==='passed'}).sort(recent);
+  var mine=pinFirst(S.entries.filter(function(e){return e.status==='returned'||e.status==='revising'}).sort(recent));
+  var theirs=pinFirst(S.entries.filter(function(e){return e.status==='sent'}).sort(recent));
+  var done=pinFirst(S.entries.filter(function(e){return e.status==='passed'}).sort(recent));
   var h='<div class="panel"><h2>A New Passage</h2>'
  +'<textarea rows="1" class="line" id="composeTitle" style="width:100%;margin-bottom:10px" placeholder="Title or chapter (optional)" enterkeyhint="next" autocomplete="off">'+esc(S.composeTitle)+'</textarea>'
    +'<textarea id="composeText" placeholder="Paste or write a sentence or paragraph here…">'+esc(S.composeText)+'</textarea>'
@@ -789,7 +855,10 @@ function viewWahBoard(){
   return h;
 }
 
-function waiting(){return S.entries.filter(function(e){return e.status==='sent'}).sort(function(a,b){return (a.updatedAt||0)-(b.updatedAt||0)})}
+function waiting(){return pinFirst(S.entries.filter(function(e){return e.status==='sent'}).sort(function(a,b){return (a.updatedAt||0)-(b.updatedAt||0)}))}
+function pins(){try{return JSON.parse(lget('wd-pins:'+S.who)||'[]')}catch(x){return []}}
+function isPinned(id){return pins().indexOf(id)>=0}
+function pinFirst(list){var p=pins();return list.filter(function(e){return p.indexOf(e.id)>=0}).concat(list.filter(function(e){return p.indexOf(e.id)<0}))}
 function viewJasonQueue(){
   var list=waiting();
   var h='<h2>On your desk ('+count('desk',list.length)+')</h2><div class="jscroll" id="jscroll">';
@@ -799,7 +868,7 @@ function viewJasonQueue(){
     return tile(e,'',r>1?'Round '+r+', revised by Wah':'New');
   }).join('')+'</div>';
   h+='</div>';
-  var done=S.entries.filter(function(e){return e.status==='passed'});
+  var done=pinFirst(S.entries.filter(function(e){return e.status==='passed'}));
   h+='<details'+(S.showApproved?' open':'')+' id="approvedBox"><summary>Approved pieces ('+count('appr',done.length)+')</summary><div class="board">'
     +done.map(function(e){return tile(e,'t-passed','Approved')}).join('')+'</div></details>';
   return h;

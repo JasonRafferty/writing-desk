@@ -67,6 +67,7 @@ async function notify(who, body) {
 
 /* Wait a few seconds before notifying, so an Undo cancels it. */
 const pending = new Map();
+const nudged = new Map();
 function statusChanged(id, before, after) {
   if (!after || before === after.status) return;
   const target = { sent: 'jason', returned: 'wah', passed: 'wah' }[after.status];
@@ -165,6 +166,22 @@ async function api(req, res, url) {
       const { who } = await readBody(req);
       if (!subs[who]) return send(res, 400, { error: 'unknown person' });
       notify(who, 'Notifications are working.');
+      return send(res, 200, { ok: true });
+    } catch (e) {
+      return send(res, 400, { error: e.message });
+    }
+  }
+
+  if (url.pathname === '/api/push/nudge' && req.method === 'POST') {
+    try {
+      const { id } = await readBody(req);
+      const e = entries[id];
+      if (!e || e.status !== 'sent') return send(res, 400, { error: 'nothing to nudge' });
+      if (Date.now() - (nudged.get(id) || 0) < 10 * 60 * 1000) return send(res, 429, { error: 'nudged recently' });
+      nudged.set(id, Date.now());
+      const r = e.rounds[e.rounds.length - 1];
+      const name = e.title || '“' + r.text.replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' ') + '…”';
+      notify('jason', `Wah is waiting on ${name}`);
       return send(res, 200, { ok: true });
     } catch (e) {
       return send(res, 400, { error: e.message });
