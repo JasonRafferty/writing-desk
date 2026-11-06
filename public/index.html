@@ -1134,8 +1134,15 @@ document.addEventListener('click',function(ev){
     return;
   }
   if(act==='rm'){
-    var mid=t.getAttribute('data-id'),oldR=snap(e),rid0=e.id;
-    save(e.id,{rounds:updateRound(e,function(r){r.marks=r.marks.filter(function(m){return m.id!==mid})})}).then(function(){toast('Note deleted.',function(){undoTo(rid0,oldR)})});
+    var mid=t.getAttribute('data-id'),oldR=snap(e),rid0=e.id,nr=updateRound(e,function(r){r.marks=r.marks.filter(function(m){return m.id!==mid})});
+    var nc=t.closest('.note'),done=function(){e.rounds=nr;render()};
+    toast('Note deleted.',function(){undoTo(rid0,oldR)});
+    if(nc&&!reduced()){nc.style.height=nc.offsetHeight+'px';nc.style.overflow='hidden';void nc.offsetHeight;
+      nc.style.transition='height .3s cubic-bezier(.4,0,.2,1),margin .3s,padding .3s,opacity .2s,transform .3s';
+      nc.style.height='0';nc.style.paddingTop=nc.style.paddingBottom='0';nc.style.marginBottom='0';nc.style.borderWidth='0';nc.style.opacity='0';if(!nc.style.transform)nc.style.transform='scale(.96)';
+      setTimeout(done,300)}
+    else done();
+    save(e.id,{rounds:nr});
     return;
   }
   if(act==='editNote'){S.editNote=t.getAttribute('data-id');render();var ta0=document.getElementById('edit-'+S.editNote);if(ta0)ta0.focus();return}
