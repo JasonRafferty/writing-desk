@@ -423,6 +423,9 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
 .pso.read .cap{display:block;text-align:right;font-style:italic;margin-top:4px}
 .pso.read .cap::before{content:'— '}
 @media (prefers-reduced-motion:reduce){.pso{animation:none}}
+.backlink{display:block;background:none;border:0;padding:4px 0;margin:0 0 10px;font-family:var(--body);font-size:17px;color:var(--muted);cursor:pointer}
+.backlink:hover{color:var(--ink)}
+@media (hover:none),(pointer:coarse){.pconly{display:none}}
 </style>
 </head>
 <body>
@@ -799,7 +802,7 @@ function diffHtml(a,b){
 
 function viewEntry(e){
   var r=last(e);
-  var h=S.who==='jason'?'':'<div class="row entrybar" style="margin-bottom:12px"><button class="btn alt" data-act="back">Back</button>'
+  var h=S.who==='jason'?'<button class="backlink pconly" data-act="back">‹ Back</button>':'<div class="row entrybar" style="margin-bottom:12px"><button class="btn alt" data-act="back">Back</button>'
     +(S.who==='jason'?'':(e.status==='sent'?'':'<span class="pill">'+({returned:'Returned to Wah',revising:'Wah is revising',passed:'Approved'}[e.status])+'</span>')
     +'<span class="cap">Round '+e.rounds.length+'</span></div>');
   if(e.title)h+='<h2 style="margin-top:0">'+esc(e.title)+'</h2>';
