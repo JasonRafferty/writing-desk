@@ -418,8 +418,8 @@ function viewEntry(e){
 
   h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
   if(jasonReviews){
-    h+='<div class="actions"><button class="btn" data-act="send">Send back to her</button>'
-      +'<button class="btn ok" data-act="approve">'+(S.confirmApprove===e.id?'Press again to approve':'Approve')+'</button></div>';
+    var has=last(e).marks.length>0;
+    h+='<div class="actions"><button class="btn'+(has?'':' ok')+'" data-act="send">'+(has?'Send back to her':'Approve')+'</button></div>';
   }
 
   if(wahRevises){
@@ -641,14 +641,11 @@ document.addEventListener('click',function(ev){
     return;
   }
   if(act==='send'){
-    if(!last(e).marks.length){toast('Add a note first, or press Approve.');return}
-    save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now()})}).then(function(){toast('Sent back to Wah.')});
-    S.openId=null;pendingSel=null;render();return;
-  }
-  if(act==='approve'){
-    if(S.confirmApprove!==e.id){S.confirmApprove=e.id;render();return}
-    S.confirmApprove=null;
-    save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.')});
+    if(!last(e).marks.length){
+      save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.')});
+    }else{
+      save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now()})}).then(function(){toast('Sent back to Wah.')});
+    }
     S.openId=null;pendingSel=null;render();return;
   }
   if(act==='resp'){
