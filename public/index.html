@@ -468,7 +468,8 @@ function render(){
   var who=document.getElementById('who');
   var app=document.getElementById('app');
   if(!S.who){who.textContent='';app.innerHTML=viewPicker();document.title='The Writing Desk';return}
-  who.innerHTML=(S.who==='wah'?'Wah’s desk':'Jason’s desk')+' · <button class="link" data-act="switch">Switch</button>';
+  who.innerHTML=(S.who==='wah'?'Wah’s desk':'Jason’s desk')+' · <button class="link" data-act="switch">Switch</button>'
+    +(pushReady()&&lget('wd-push')!==S.who?' · <button class="link" data-act="push">Turn on notifications</button>':'');
 
   var h='';
   if(!S.db)h+='<p class="banner">The desk cannot be reached. Check your connection and reload.</p>';
@@ -481,8 +482,9 @@ function render(){
   else h+=(S.who==='wah'?viewWahBoard():viewJasonQueue());
   app.innerHTML=h;
 
-  var n=waiting().length;
-  document.title=(S.who==='jason'&&n?'('+n+') ':'')+'The Writing Desk';
+  var n=S.who==='jason'?waiting().length:S.entries.filter(function(x){return x.status==='returned'}).length;
+  document.title=(n?'('+n+') ':'')+'The Writing Desk';
+  if(S.ready&&navigator.setAppBadge){try{(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}catch(x){}}
 
   if(keep){
     var el=document.getElementById(keep.id);
@@ -594,6 +596,22 @@ document.addEventListener('mousedown',function(ev){
   if(b)ev.preventDefault();
 });
 
+/* ---------- notifications ---------- */
+function pushReady(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&typeof claude!=='undefined'}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+function b64(k){var p='='.repeat((4-k.length%4)%4),r=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,function(c){return c.charCodeAt(0)})}
+async function turnOnPush(quiet){
+  try{
+    if(await Notification.requestPermission()!=='granted'){if(!quiet)toast('Notifications were not allowed. Turn them on in your phone settings.');return}
+    var reg=await navigator.serviceWorker.ready;
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub){var k=await (await fetch('/api/push/key')).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.key)})}
+    var r=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who:S.who,sub:sub.toJSON()})});
+    if(!r.ok)throw new Error('server');
+    lset('wd-push',S.who);render();if(!quiet)toast('Notifications are on for this device.');
+  }catch(x){if(!quiet)toast('Could not turn on notifications on this device.')}
+}
+
 /* ---------- actions ---------- */
 function updateRound(e,fn){
   var rounds=JSON.parse(JSON.stringify(e.rounds));
@@ -608,7 +626,8 @@ document.addEventListener('click',function(ev){
   var e=S.openId?byEntry(S.openId):null;
 
   if(act==='theme'){var nt=effTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);setThemeBtn();return}
-  if(act==='pick'){S.who=t.getAttribute('data-who');lset('wd-who',S.who);S.openId=null;render();return}
+  if(act==='pick'){S.who=t.getAttribute('data-who');lset('wd-who',S.who);S.openId=null;render();if(lget('wd-push')&&pushReady()&&Notification.permission==='granted')turnOnPush(true);return}
+  if(act==='push'){turnOnPush(false);return}
   if(act==='switch'){S.who=null;lset('wd-who','');S.openId=null;render();return}
   if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText='';S.overall='';S.showOverall=false;render();window.scrollTo(0,0);return}
   if(act==='back'){S.openId=null;pendingSel=null;render();return}

@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import webpush from 'web-push';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(root, 'public');
@@ -22,6 +23,65 @@ function persist() {
   const tmp = FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(entries));
   fs.renameSync(tmp, FILE);
+}
+
+/* ---------- push notifications ---------- */
+const VAPID_FILE = path.join(DATA_DIR, 'vapid.json');
+const SUBS_FILE = path.join(DATA_DIR, 'subs.json');
+let vapid;
+try {
+  vapid = JSON.parse(fs.readFileSync(VAPID_FILE, 'utf8'));
+} catch {
+  vapid = webpush.generateVAPIDKeys();
+  fs.writeFileSync(VAPID_FILE, JSON.stringify(vapid));
+}
+webpush.setVapidDetails(process.env.PUSH_CONTACT || 'mailto:desk@example.com', vapid.publicKey, vapid.privateKey);
+let subs = { wah: [], jason: [] };
+try {
+  subs = { ...subs, ...JSON.parse(fs.readFileSync(SUBS_FILE, 'utf8')) };
+} catch {}
+const saveSubs = () => fs.writeFileSync(SUBS_FILE, JSON.stringify(subs));
+
+function countFor(who) {
+  const list = Object.values(entries);
+  if (who === 'jason') return list.filter((e) => e.status === 'sent').length;
+  return list.filter((e) => e.status === 'returned').length;
+}
+
+async function notify(who, body) {
+  const payload = JSON.stringify({ title: 'The Writing Desk', body, badge: countFor(who) });
+  const keep = [];
+  for (const sub of subs[who]) {
+    try {
+      await webpush.sendNotification(sub, payload);
+      keep.push(sub);
+    } catch (e) {
+      if (e.statusCode !== 404 && e.statusCode !== 410) keep.push(sub);
+    }
+  }
+  if (keep.length !== subs[who].length) {
+    subs[who] = keep;
+    saveSubs();
+  }
+}
+
+/* Wait a few seconds before notifying, so an Undo cancels it. */
+const pending = new Map();
+function statusChanged(id, before, after) {
+  if (!after || before === after.status) return;
+  const target = { sent: 'jason', returned: 'wah', passed: 'wah' }[after.status];
+  if (!target) return;
+  const words = (after.title || after.rounds?.[0]?.text || '').split(/\s+/).slice(0, 6).join(' ');
+  const body = {
+    sent: (after.rounds?.length > 1 ? 'Wah revised: ' : 'Wah sent: ') + words,
+    returned: 'Jason sent notes on: ' + words,
+    passed: 'Jason approved: ' + words,
+  }[after.status];
+  clearTimeout(pending.get(id));
+  pending.set(id, setTimeout(() => {
+    pending.delete(id);
+    if (entries[id]?.status === after.status) notify(target, body);
+  }, 8000));
 }
 
 const clients = new Set();
@@ -84,6 +144,22 @@ async function api(req, res, url) {
     return;
   }
 
+  if (url.pathname === '/api/push/key' && req.method === 'GET') {
+    return send(res, 200, { key: vapid.publicKey });
+  }
+  if (url.pathname === '/api/push/subscribe' && req.method === 'POST') {
+    try {
+      const { who, sub } = await readBody(req);
+      if (!subs[who] || !sub?.endpoint) return send(res, 400, { error: 'bad subscription' });
+      for (const k of Object.keys(subs)) subs[k] = subs[k].filter((s) => s.endpoint !== sub.endpoint);
+      subs[who].push(sub);
+      saveSubs();
+      return send(res, 200, { ok: true });
+    } catch (e) {
+      return send(res, 400, { error: e.message });
+    }
+  }
+
   if (url.pathname === '/api/entries' && req.method === 'GET') {
     return send(res, 200, Object.entries(entries).map(([id, d]) => ({ id, ...d })));
   }
@@ -91,6 +167,7 @@ async function api(req, res, url) {
   const m = url.pathname.match(/^\/api\/entries\/([^/]+)$/);
   if (!m || !ID.test(m[1])) return send(res, 404, { error: 'not found' });
   const id = m[1];
+  const before = entries[id]?.status;
 
   try {
     if (req.method === 'PUT') {
@@ -108,6 +185,7 @@ async function api(req, res, url) {
   }
   persist();
   broadcast();
+  statusChanged(id, before, entries[id]);
   send(res, 200, { ok: true });
 }
 
