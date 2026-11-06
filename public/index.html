@@ -508,9 +508,6 @@ body.reading .mast{min-height:44px}
 .askbox{margin-top:10px;min-height:80px;font-size:18px;font-style:italic;border-left:3px solid var(--gold)}
 .askread{margin:0 0 16px}
 .t-ask{color:var(--red);font-style:italic;text-transform:none;letter-spacing:0}
-#tagline .cq{font-family:var(--display);font-style:italic;text-transform:none;letter-spacing:.01em;font-size:17px;color:var(--ink)}
-#tagline .sig{display:block;font-family:'Pinyon Script',cursive;text-transform:none;letter-spacing:0;font-size:24px;line-height:1.1;color:var(--muted);text-align:right;max-width:420px;margin:2px auto 0;padding-right:12px}
-#tagline:has(.cq){white-space:normal;overflow:visible}
 </style>
 </head>
 <body>
@@ -889,7 +886,7 @@ var CHEERS=['You are a wonderful writer','I believe in you','You can do this','O
  'Brave words make the best chapters','You have a gift with words','The page is lucky to have you','Small steps still finish books','Trust your ear for a sentence',
  'Dickens rewrote too','You are further along than you think','Make it true, then make it beautiful','Today is a good day to write'];
 function cheer(){return S.who==='jason'?'A correspondence in prose':CHEERS[Math.floor(Date.now()/600000)%CHEERS.length]}
-function cheerHtml(t){return S.who==='jason'?esc(t):'<span class="cq">“'+esc(t)+'”</span><span class="sig">— Jason</span>'}
+function cheerHtml(t){return S.who==='jason'?esc(t):esc(t)+' — Jason'}
 function setCheer(){
   var el=document.getElementById('tagline');if(!el)return;
   var t=cheer();
