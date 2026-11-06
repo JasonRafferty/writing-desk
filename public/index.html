@@ -498,6 +498,8 @@ body.reading .mast{min-height:44px}
 .sendorn{margin:26px auto 0}
 .sendorn+.sendrow{margin-top:18px}
 .banner.offline{border-color:var(--gold-line);background:var(--card);font-style:italic}
+.tile .t-meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.t-read{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -892,13 +894,14 @@ function viewPicker(){
    +'<button class="pick" data-act="pick" data-who="jason"><span class="seal">J</span><b>Jason</b><span>the editor</span></button></div>';
 }
 
+function readTime(t){var w=(t.trim().match(/\S+/g)||[]).length,m=Math.round(w/220);return m<1?'Under a minute':m+' min read'}
 function tile(e,cls,flag){
   var sw=(S.who==='wah'&&e.status==='sent'&&e.rounds.length===1)?'withdraw':'none';
   return '<button class="tile '+cls+(isPinned(e.id)?' pinned':'')+fresh('t'+e.id+e.status)+'" data-swipe="card-'+sw+'" data-act="open" data-id="'+e.id+'">'
    +'<span class="t-status">'+(flag||'')+'</span>'
    +(e.title?'<span class="t-title">'+esc(e.title)+'</span>':'')
    +'<span class="t-quote">'+esc(snippet(e))+'</span>'
-   +'<span class="t-meta">'+esc(when(e.updatedAt||e.createdAt))+'</span>'+(e.status==='passed'?sealSvg(34):'')+'</button>';
+   +'<span class="t-meta"><span>'+esc(when(e.updatedAt||e.createdAt))+'</span><span class="t-read">'+readTime(last(e).text)+'</span></span>'+(e.status==='passed'?sealSvg(34):'')+'</button>';
 }
 
 function wahSection(title,hint,list,flagFn){
