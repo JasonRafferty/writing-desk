@@ -128,6 +128,8 @@ textarea:focus,input[type=text]:focus{outline:2px solid var(--blue);outline-offs
 @media (max-width:520px){.doc{padding:22px 20px;font-size:20px}}
 .doc sup{user-select:none;-webkit-user-select:none}
 .seg.hl{background:var(--gold)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.actions .btn{flex:1;min-width:180px;padding:17px 24px;font-size:15px}
 ::highlight(pend){background-color:var(--sel);color:inherit}
 .seg.done{opacity:.55}
 .seg.dim{background:none;text-decoration:none;color:inherit}
@@ -415,6 +417,11 @@ function viewEntry(e){
   }
 
   h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
+  if(jasonReviews){
+    h+='<div class="actions"><button class="btn" data-act="send">Send back to her</button>'
+      +'<button class="btn ok" data-act="approve">'+(S.confirmApprove===e.id?'Press again to approve':'Approve')+'</button></div>'
+      +'<p class="cap" style="text-align:center;margin-top:10px">Send back returns your notes to Wah. Approve moves the piece to Passed.</p>';
+  }
 
   if(wahRevises){
     var d=S.drafts[e.id]!==undefined?S.drafts[e.id]:(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text);
@@ -442,9 +449,6 @@ function viewEntry(e){
           return '<p class="cap">'+(m.quote?'\u201c'+esc(m.quote)+'\u201d':'Note')+': <b>'+t+'</b></p>';
         }).join(''):'<p class="empty">None.</p>')+'</details>';
     }
-    h+='<div class="row" style="margin-top:16px"><button class="btn" data-act="send">Send back to her</button>'
-      +'<button class="btn ok" data-act="approve">'+(S.confirmApprove===e.id?'Press again to approve':'Approve')+'</button></div>'
-      +'<p class="cap">Send back returns your notes to Wah. Approve moves the piece to Passed.</p>';
   }
   h+='</div></div>'+historyHtml(e);
   return h;
