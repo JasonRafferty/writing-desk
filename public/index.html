@@ -419,8 +419,7 @@ function viewEntry(e){
   h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
   if(jasonReviews){
     h+='<div class="actions"><button class="btn" data-act="send">Send back to her</button>'
-      +'<button class="btn ok" data-act="approve">'+(S.confirmApprove===e.id?'Press again to approve':'Approve')+'</button></div>'
-      +'<p class="cap" style="text-align:center;margin-top:10px">Send back returns your notes to Wah. Approve moves the piece to Passed.</p>';
+      +'<button class="btn ok" data-act="approve">'+(S.confirmApprove===e.id?'Press again to approve':'Approve')+'</button></div>';
   }
 
   if(wahRevises){
