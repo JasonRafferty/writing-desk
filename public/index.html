@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1114,7 +1114,7 @@ document.addEventListener('toggle',function(ev){
 
 /* ---------- start ---------- */
 var savedTheme=lget('wd-theme');
-if(savedTheme==='dark'||savedTheme==='light')document.documentElement.setAttribute('data-theme',savedTheme);
+document.documentElement.setAttribute('data-theme',savedTheme==='dark'?'dark':'light');
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setThemeBtn);
 render();
 setThemeBtn();
