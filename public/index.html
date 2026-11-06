@@ -123,6 +123,7 @@ textarea:focus,input[type=text]:focus{outline:2px solid var(--blue);outline-offs
 @media (max-width:760px){.review{grid-template-columns:1fr}}
 .bar{position:sticky;top:0;z-index:5;background:var(--shade);border:1px solid var(--rule-strong);padding:12px;margin-bottom:16px;display:grid;gap:10px;box-shadow:0 2px 8px rgba(60,40,10,.15)}
 .bar .sel{min-height:1.5em;overflow-wrap:anywhere;color:var(--muted)}
+.bar .sel:empty{display:none}
 .bar .btn{padding:7px 14px;font-size:14px}
 .doc{background:var(--card);border:1px solid var(--rule-strong);box-shadow:inset 0 0 0 6px var(--card),inset 0 0 0 7px var(--rule);padding:30px 32px;font-size:22px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:520px){.doc{padding:22px 20px;font-size:20px}}
@@ -411,7 +412,7 @@ function viewEntry(e){
   var wahRevises=(S.who==='wah'&&(e.status==='returned'||e.status==='revising'));
 
   if(jasonReviews){
-    h+='<div class="bar" id="bar"><div class="sel" id="barSel">Select words in the text, then write your suggestion.</div>'
+    h+='<div class="bar" id="bar"><div class="sel" id="barSel"></div>'
       +'<div class="row"><input type="text" id="barText" style="flex:1;min-width:200px" value="'+esc(S.barText)+'" placeholder="Your suggestion or comment" autocomplete="off">'
       +'<button class="btn" data-act="mark">Add note</button></div></div>';
   }
@@ -569,7 +570,7 @@ function updateBar(){
   paintPending();
   var el=document.getElementById('barSel');
   if(!el)return;
-  el.textContent=pendingSel?'“'+pendingSel.quote+'”':'Select words in the text, then write your suggestion.';
+  el.textContent=pendingSel?'“'+pendingSel.quote+'”':'';
 }
 document.addEventListener('selectionchange',function(){
   var s=readSelection();
