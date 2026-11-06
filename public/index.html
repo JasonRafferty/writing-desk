@@ -538,6 +538,19 @@ body.reading .mast{min-height:44px}
 .wahsend .wsend{flex:1;padding:11px 14px;white-space:nowrap}
 .wahsend .wax{margin:-6px 0}
 #settings .isteps{margin:10px 0 0;animation:rise .3s ease-out both;font-size:16px;line-height:1.45;color:var(--ink);text-transform:none;letter-spacing:0}
+/* Wah's verdict stamps */
+.stamps{margin-left:auto;display:flex;gap:4px}
+.nstate+.stamps{margin-left:6px}
+.stamp-b{background:none;border:0;padding:2px;cursor:pointer;line-height:0;opacity:.28;filter:grayscale(.85);transition:opacity .25s,filter .25s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.stamp-b:active{transform:scale(.85)}
+.stamp-b.on{opacity:1;filter:none;transform:rotate(-8deg)}
+.stamp-b.off{opacity:0;width:0;padding:0;overflow:hidden;pointer-events:none}
+.stamp-b.press{animation:press .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes press{0%{transform:scale(1.5) rotate(-8deg);opacity:.2}60%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
+.note.v-agree{border-left-color:#3d6a35}
+.note.v-keep{border-left-color:#8e1f1c}
+.why{animation:rise .3s ease-out both}
+@media (prefers-reduced-motion:reduce){.stamp-b,.stamp-b.press{transition:none;animation:none}}
 </style>
 </head>
 <body>
@@ -655,7 +668,7 @@ function segs(text,marks,pending){
     if(cov.some(function(m){return !seen['h'+m.id]}))cls+=' ink';
     cov.forEach(function(m){
       cls+=' hl';
-      if(m.resp==='accepted'||m.done)cls+=' done';
+      if(m.resp==='accepted'||m.done||m.verdict==='agree')cls+=' done';
       if(m.resp==='declined')cls+=' dim';
     });
     out+='<span class="'+cls+'" data-s="'+a+'" data-m="'+cov.map(function(m){return m.id}).join(' ')+'">'+esc(text.slice(a,b))+'</span>';
@@ -670,7 +683,17 @@ function segs(text,marks,pending){
 /* Wah's revision: her draft, where each note now sits in it, and whether it's dealt with */
 function draftOf(e){var r=last(e);return S.drafts[e.id]!==undefined?S.drafts[e.id]:lget('wd-draft:'+e.id)!==null?lget('wd-draft:'+e.id):(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text)}
 function changedIn(m,d){return !!(m.quote&&d.indexOf(m.quote)<0)}
-function addressed(m,d){return !!(m.done||(m.reply&&m.reply.trim())||changedIn(m,d))}
+function verdictOf(m,d){return m.verdict||(m.done?'agree':changedIn(m,d)?'agree':'')}
+function addressed(m,d){return !!(verdictOf(m,d)||(m.reply&&m.reply.trim()))}
+function miniSeal(kind){
+  var g=kind==='agree'?['#5f8f52','#3d6a35','#203d1c']:['#c03a30','#8e1f1c','#4f0b09'],id='ms'+kind;
+  var mark=kind==='agree'?'<path d="M19 33l8 8 16-18" />':'<path d="M21 21l22 22M43 21L21 43" />';
+  return '<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><defs><radialGradient id="'+id+'" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="'+g[0]+'"/><stop offset=".6" stop-color="'+g[1]+'"/><stop offset="1" stop-color="'+g[2]+'"/></radialGradient></defs>'
+   +'<path fill="url(#'+id+')" d="M32 4c5 0 7 3 11 4s8 0 10 4-1 7 2 10 6 5 5 10-4 6-4 10 2 7-2 10-7 1-10 4-4 6-9 6-6-3-10-4-8 1-10-3 0-7-3-10-6-4-6-9 3-6 3-10-3-7 0-10 7-2 10-5 3-7 9-7z"/>'
+   +'<circle cx="32" cy="32" r="17" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2"/>'
+   +'<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><g stroke="#000" stroke-opacity=".3" transform="translate(.8 1.2)">'+mark+'</g><g stroke="#fbe9da" stroke-opacity=".85">'+mark+'</g></g>'
+   +'<ellipse cx="23" cy="18" rx="6" ry="3" fill="#fff" fill-opacity=".25" transform="rotate(-30 23 18)"/></svg>';
+}
 function remap(marks,d){return marks.map(function(m){var c=JSON.parse(JSON.stringify(m));if(c.start<0||!c.quote)return c;
   if(d.slice(c.start,c.end)===c.quote)return c;
   var best=-1,i=d.indexOf(c.quote);while(i>=0){if(best<0||Math.abs(i-m.start)<Math.abs(best-m.start))best=i;i=d.indexOf(c.quote,i+1)}
@@ -681,10 +704,11 @@ function noteHtml(m,n,mode){
     :m.resp==='again'?'<span class="pill p-again">Asked to look again</span>':'';
   var body=m.comment||(m.replacement?'Try: '+m.replacement:(m.type==='strike'?'Remove this.':''));
   var sw=mode==='wah'?' data-swipe="note-wah"':mode==='jason'?' data-swipe="note-jason"':'';
-  if(mode==='wah'){var dd=S.curDraft||'',auto=changedIn(m,dd),ok=addressed(m,dd);
-    resp=(auto&&!m.done?'<span class="nstate">Changed in text</span>':m.reply&&m.reply.trim()&&!m.done?'<span class="nstate">Replied</span>':'')
-      +'<button type="button" class="tick'+(ok?' on':'')+'" data-act="tick" data-id="'+m.id+'" aria-label="'+(ok?'Done':'Mark as done')+'" aria-pressed="'+ok+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'}
-  var h='<div class="note'+(mode==='wah'&&ok?' ndone':'')+fresh('n'+m.id)+'" data-mid="'+m.id+'"'+sw+'><div class="nh"><span class="num">'+(m.start<0?'\u00a7':n)+'</span><span class="kind">Note</span>'+resp+'</div>';
+  if(mode==='wah'){var dd=S.curDraft||'',auto=!m.verdict&&changedIn(m,dd),v=verdictOf(m,dd),ok=addressed(m,dd);
+    resp=(auto?'<span class="nstate">Changed in text</span>':'')+'<span class="stamps">'
+      +'<button type="button" class="stamp-b'+(v==='agree'?' on':v?' off':'')+'" data-act="verdict" data-val="agree" data-id="'+m.id+'" aria-label="Agree" aria-pressed="'+(v==='agree')+'">'+miniSeal('agree')+'</button>'
+      +'<button type="button" class="stamp-b'+(v==='keep'?' on':v?' off':'')+'" data-act="verdict" data-val="keep" data-id="'+m.id+'" aria-label="Keep mine" aria-pressed="'+(v==='keep')+'">'+miniSeal('keep')+'</button></span>'}
+  var h='<div class="note'+(mode==='wah'&&v?' v-'+v:'')+fresh('n'+m.id)+'" data-mid="'+m.id+'"'+sw+'><div class="nh"><span class="num">'+(m.start<0?'\u00a7':n)+'</span><span class="kind">Note</span>'+resp+'</div>';
   if(m.quote)h+='<div class="q">\u201c'+esc(m.quote)+'\u201d</div>';
   if(mode==='jason'&&S.editNote===m.id){
     h+='<textarea id="edit-'+m.id+'">'+esc(body)+'</textarea>'
@@ -696,7 +720,7 @@ function noteHtml(m,n,mode){
   if(mode==='jason'){
     h+='<div class="acts"><button class="btn alt" data-act="editNote" data-id="'+m.id+'">Edit</button><button class="btn alt" data-act="rm" data-id="'+m.id+'">Delete note</button></div>';
   }else if(mode==='wah'){
-    h+='<textarea rows="1" class="reply line" id="reply-'+m.id+'" data-id="'+m.id+'" placeholder="Reply or ask Jason something" enterkeyhint="done" autocomplete="off">'+esc(m.reply||'')+'</textarea>';
+    if(v==='keep')h+='<textarea rows="1" class="reply line why" id="reply-'+m.id+'" data-id="'+m.id+'" placeholder="Why? (optional)" enterkeyhint="done" autocomplete="off">'+esc(m.reply||'')+'</textarea>';
   }
   return h+'</div>';
 }
@@ -770,14 +794,14 @@ function rubber(x,dim){var c=.55,s=x<0?-1:1;x=Math.abs(x);return s*(1-1/(x*c/dim
 (function(){
   var g=null,TH=90;
   function allow(kind,dir){
-    if(kind==='note-wah')return dir>0;
+    if(kind==='note-wah')return true;
     if(kind==='note-jason')return dir<0;
     if(kind==='card-withdraw')return dir<0;
     if(kind==='back')return dir>0;
     return false;
   }
   function hint(kind,dir){
-    if(kind==='note-wah')return 'Done';
+    if(kind==='note-wah')return dir>0?'Agree':'Keep mine';
     if(kind==='note-jason')return 'Delete';
     if(kind==='card-withdraw')return 'Withdraw';
     return '';
@@ -843,7 +867,7 @@ function rubber(x,dim){var c=.55,s=x<0?-1:1;x=Math.abs(x);return s*(1-1/(x*c/dim
     setTimeout(function(){
       swiped=false;
       if(G.kind==='back'){el.style.transition='';el.style.transform='';el.classList.remove('armed','to-left');el.removeAttribute('data-hint');swipedBack=true;closePiece();return}
-      if(G.kind==='note-wah'){var b=el.querySelector('[data-act=tick]');el.style.cssText='';if(b&&b.getAttribute('aria-pressed')!=='true')b.click();else render();return}
+      if(G.kind==='note-wah'){var b=el.querySelector('[data-act=verdict][data-val='+(dir>0?'agree':'keep')+']');el.style.cssText='';if(b&&b.getAttribute('aria-pressed')!=='true')b.click();else render();return}
       if(G.kind==='note-jason'){var r=el.querySelector('[data-act=rm]');if(r)r.click();return}
       if(G.kind==='card-withdraw'){
         var e=byEntry(el.getAttribute('data-id'));if(!e||!S.db)return;
@@ -1101,7 +1125,7 @@ function viewEntry(e){
       var prev=e.rounds[e.rounds.length-2].marks;
       h+='<details open><summary>Wah’s replies to your last notes</summary>'
         +(prev.length?prev.map(function(m){
-          var t=m.reply?'Replied':m.done?'Done':m.resp==='accepted'?'Accepted':m.resp==='declined'?'Declined':m.resp==='again'?'Asked you to look again':'Not done';
+          var t=m.verdict==='keep'?'Kept hers':m.verdict==='agree'?'Agreed':m.reply?'Replied':m.done?'Done':m.resp==='accepted'?'Accepted':m.resp==='declined'?'Declined':m.resp==='again'?'Asked you to look again':'Not done';
           return '<p class="cap">'+(m.quote?'\u201c'+esc(m.quote)+'\u201d':'Note')+': <b>'+t+'</b>'+(m.reply?'. '+esc(m.reply):'')+'</p>';
         }).join(''):'<p class="empty">None.</p>')+'</details>';
     }
@@ -1439,9 +1463,13 @@ document.addEventListener('click',function(ev){
     }
     S.openId=null;pendingSel=null;render();return;
   }
-  if(act==='tick'){buzz(10);var tid=t.getAttribute('data-id');
-    var tr=updateRound(e,function(r){r.marks.forEach(function(m){if(m.id===tid){if(m.done)delete m.done;else m.done=true}})});
-    e.rounds=tr;render();save(e.id,{rounds:tr,status:'revising'});return}
+  if(act==='verdict'){var vid=t.getAttribute('data-id'),vv=t.getAttribute('data-val'),dd1=draftOf(e);buzz(vv==='agree'?10:14);
+    var vr=updateRound(e,function(r){r.marks.forEach(function(m){if(m.id===vid){var cur=verdictOf(m,dd1);delete m.done;
+      if(cur===vv&&m.verdict===vv){delete m.verdict;if(vv==='keep')delete m.reply}else{m.verdict=vv;if(vv==='agree')delete m.reply}}})});
+    e.rounds=vr;render();save(e.id,{rounds:vr,status:'revising'});
+    if(vv==='keep'){var rb=document.getElementById('reply-'+vid);if(rb)rb.focus()}
+    var nb=document.querySelector('.note[data-mid="'+vid+'"] .stamp-b.on');if(nb&&!reduced()){nb.classList.add('press')}
+    return}
   if(act==='editText'){if(ev.target.closest&&ev.target.closest('.seg.hl'))return;S.editing=e.id;render();var dt=document.getElementById('draftText');if(dt){dt.style.height=Math.max(dt.scrollHeight,200)+'px';dt.focus();var L=dt.value.length;try{dt.setSelectionRange(L,L)}catch(x){}}return}
   if(act==='doneEdit'){S.editing=null;render();return}
   if(act==='revert'){delete S.drafts[e.id];keep('wd-draft:'+e.id,'');e.draft='';save(e.id,{draft:'',draftDirty:false});render();toast('Back to the original.');return}
