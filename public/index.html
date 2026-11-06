@@ -530,7 +530,7 @@ body.reading .mast{min-height:44px}
 .progress{text-align:center;color:var(--muted);font-style:italic;margin:14px 0 0}
 .progress.all{color:#3f6b3a}
 .wahsend{margin-top:14px;display:flex;gap:10px}
-.wahsend .wsend{flex:1;padding:11px 14px}
+.wahsend .wsend{flex:1;padding:11px 14px;white-space:nowrap}
 .wahsend .wax{margin:-6px 0}
 </style>
 </head>
@@ -1173,13 +1173,14 @@ function render(){
 /* Wide screens: each note sits in the margin level with the words it refers to. */
 function layoutMargin(){
   var box=document.getElementById('mainNotes'),doc=document.getElementById('doc');
-  if(!box||!doc)return;
+  if(!box)return;
   var cards=[].slice.call(box.querySelectorAll('.note'));
-  if(!window.matchMedia('(min-width:1000px)').matches){
+  if(!doc||!window.matchMedia('(min-width:1000px)').matches){
     box.style.height='';
-    cards.forEach(function(c){c.style.top=''});
+    cards.forEach(function(c){c.style.top='';c.style.position=doc?'':'static';c.style.marginBottom=doc?'':'10px'});
     return;
   }
+  cards.forEach(function(c){c.style.position='';c.style.marginBottom=''});
   var base=box.getBoundingClientRect().top;
   var items=cards.map(function(c){
     var a=doc.querySelector('.seg[data-m~="'+c.getAttribute('data-mid')+'"]');
