@@ -128,6 +128,7 @@ textarea:focus,input[type=text]:focus{outline:2px solid var(--blue);outline-offs
 @media (max-width:520px){.doc{padding:22px 20px;font-size:20px}}
 .doc sup{user-select:none;-webkit-user-select:none}
 .seg.hl{background:var(--gold)}
+::highlight(pend){background-color:var(--sel);color:inherit}
 .seg.done{opacity:.55}
 .seg.dim{background:none;text-decoration:none;color:inherit}
 .doc sup.n{font-family:var(--display);font-variant-numeric:lining-nums;font-size:13px;color:var(--red);margin:0 2px}
@@ -542,7 +543,27 @@ function readSelection(){
   if(b<=a)return null;
   return {start:a,end:b,quote:text.slice(a,b)};
 }
+/* Keep the chosen words highlighted after focus moves into the note box. */
+function pointAt(doc,off,isEnd){
+  var segs=doc.querySelectorAll('.seg');
+  for(var i=0;i<segs.length;i++){
+    var s0=parseInt(segs[i].getAttribute('data-s'),10),len=segs[i].textContent.length;
+    if(isEnd?(off>s0&&off<=s0+len):(off>=s0&&off<s0+len))return {n:segs[i].firstChild,o:off-s0};
+  }
+  return null;
+}
+function paintPending(){
+  if(!window.CSS||!CSS.highlights||typeof Highlight==='undefined')return;
+  var doc=document.getElementById('doc');
+  if(!pendingSel||!doc){CSS.highlights.delete('pend');return}
+  var a=pointAt(doc,pendingSel.start,false),b=pointAt(doc,pendingSel.end,true);
+  if(!a||!b){CSS.highlights.delete('pend');return}
+  var r=document.createRange();
+  r.setStart(a.n,a.o);r.setEnd(b.n,b.o);
+  CSS.highlights.set('pend',new Highlight(r));
+}
 function updateBar(){
+  paintPending();
   var el=document.getElementById('barSel');
   if(!el)return;
   el.textContent=pendingSel?'“'+pendingSel.quote+'”':'Select words in the text, then write your suggestion.';
