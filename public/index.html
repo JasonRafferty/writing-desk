@@ -346,6 +346,16 @@ main{overflow-x:clip}
 .seg.ink{animation:ink .55s ease-out both}
 @keyframes ink{from{background-size:0 100%}}
 @media (prefers-reduced-motion:reduce){.folding,.stamp,.seg.ink,.seg.pulse,.note.flash,.count.bump,#ptr.spin svg{animation:none}.btn:active,.tile:active{transform:none}}
+.install{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:12px;width:min(460px,calc(100% - 24px));padding:12px 10px 12px 12px;background:var(--card);border:1px solid var(--rule-strong);box-shadow:0 18px 40px -16px rgba(0,0,0,.45);transform:translateX(-50%);animation:install-in .45s .3s cubic-bezier(.2,.8,.2,1) both}
+.install[hidden]{display:none}
+.install img{flex:none;border-radius:10px}
+.install-copy{flex:1;min-width:0;line-height:1.25}
+.install-copy b{display:block;font-family:var(--display);font-weight:500;font-size:18px}
+.install-copy small{color:var(--muted);font-size:14px}
+.install .btn{padding:10px 14px}
+.install-close{flex:none;width:34px;height:34px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer}
+@keyframes install-in{from{opacity:0;transform:translate(-50%,24px)}}
+@media (prefers-reduced-motion:reduce){.install{animation:none}}
 </style>
 </head>
 <body>
@@ -360,6 +370,12 @@ main{overflow-x:clip}
   <div id="app"></div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<aside class="install" id="install" aria-label="Install the app" hidden>
+  <img src="icon-192.png" width="44" height="44" alt="">
+  <div class="install-copy"><b>Install The Writing Desk</b><small id="installNote">Open it from your home screen like an app</small></div>
+  <button type="button" class="btn" id="installGo">Install</button>
+  <button type="button" class="install-close" id="installClose" aria-label="Not now">×</button>
+</aside>
 
 <script src="db.js"></script>
 <script>
@@ -1118,6 +1134,25 @@ setThemeBtn();
     },function(err){S.err=(err&&err.code)||'unknown';clearTimeout(loadTimer);render()});
     render();
   }catch(x){render()}
+})();
+
+/* ---------- install prompt ---------- */
+(function(){
+  var bar=document.getElementById('install'),go=document.getElementById('installGo'),ev=null,KEY='desk-install-snooze';
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function installed(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+  function snoozed(){return Date.now()<+(localStorage.getItem(KEY)||0)}
+  function show(){
+    if(installed()||snoozed())return;
+    if(!ev){if(!ios)return;go.hidden=true;document.getElementById('installNote').textContent='In Safari tap Share, then “Add to Home Screen”'}
+    bar.hidden=false;
+  }
+  function hide(days){bar.hidden=true;if(days)localStorage.setItem(KEY,Date.now()+days*864e5)}
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;setTimeout(show,1200)});
+  go.addEventListener('click',async function(){if(!ev)return;ev.prompt();var r=await ev.userChoice;ev=null;hide(r.outcome==='accepted'?0:14)});
+  document.getElementById('installClose').addEventListener('click',function(){hide(14)});
+  addEventListener('appinstalled',function(){hide(0);toast('Installed. Open it from your home screen')});
+  if(ios)setTimeout(show,1500);
 })();
 })();
 </script>
