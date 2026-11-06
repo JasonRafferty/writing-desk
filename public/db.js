@@ -43,6 +43,7 @@
             .then(function () { busy = false; if (again) { again = false; load(); } });
         }
         load();
+        window.deskRefresh = load;
         es = new EventSource('/api/events');
         es.onmessage = load;
         es.onopen = load;
