@@ -532,6 +532,7 @@ body.reading .mast{min-height:44px}
 .wahsend{margin-top:14px;display:flex;gap:10px}
 .wahsend .wsend{flex:1;padding:11px 14px;white-space:nowrap}
 .wahsend .wax{margin:-6px 0}
+#settings .isteps{margin:0;font-size:16px;line-height:1.45;color:var(--ink);text-transform:none;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -562,6 +563,17 @@ function lget(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null
 function effTheme(){var t=document.documentElement.getAttribute('data-theme');if(t==='dark'||t==='light')return t;return window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
 function setThemeBtn(){if(S.settingsOpen)renderSettings()}
 function seg(act,cur,opts){var i=Math.max(0,opts.map(function(o){return o[0]}).indexOf(cur));return '<div class="segctl" data-seg="'+act+'" style="--n:'+opts.length+';--i:'+i+'"><span class="thumb"></span>'+opts.map(function(o){return '<button type="button" data-act="'+act+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}
+function installRow(){
+  var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)return '<div class="son"><span class="sdot"></span><span>Installed on this phone</span></div>';
+  if(window.deskInstall)return '<button class="sbtn wide" data-act="installNow" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg><span>Install the app</span></button>';
+  var steps=ios?(/CriOS|FxiOS|EdgiOS/.test(ua)?'Tap the Share button (top right in Chrome), then <b>Add to Home Screen</b>. If it isn’t there, open the desk in Safari and do the same.':'Tap the <b>Share</b> button at the bottom of Safari, scroll down, then <b>Add to Home Screen</b>.')
+    :/SamsungBrowser/.test(ua)?'Tap the menu <b>☰</b> at the bottom, then <b>Add page to</b> → <b>Home screen</b>.'
+    :/Firefox/.test(ua)?'Tap the menu <b>⋮</b>, then <b>Install</b> or <b>Add to Home screen</b>.'
+    :/Android/.test(ua)?'Tap the menu <b>⋮</b> at the top right of Chrome, then <b>Install app</b> or <b>Add to Home screen</b>.'
+    :'In Chrome or Edge, click the install icon at the right end of the address bar, or open the menu and choose <b>Install</b>.';
+  return '<p class="isteps">'+steps+'</p>';
+}
 function renderSettings(){
   var box=document.getElementById('settings'),btn=document.getElementById('cogBtn');
   box.hidden=!S.settingsOpen;btn.setAttribute('aria-expanded',S.settingsOpen?'true':'false');
@@ -575,6 +587,7 @@ function renderSettings(){
   else if(!pushReady())h+='<span class="cap">'+(/iPhone|iPad/.test(navigator.userAgent)?'Add the desk to your home screen, then open it from there.':'Not available in this browser.')+'</span>';
   else if(on)h+='<div class="son"><span class="sdot"></span><span>On for this device</span><button class="sbtn" data-act="pushTest" type="button">Send a test</button></div>';
   else h+='<button class="sbtn wide" data-act="push" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>Turn on notifications</span></button>';
+  h+='</div><div class="srow"><span>App</span>'+installRow();
   var old={};[].forEach.call(box.querySelectorAll('.segctl'),function(x){old[x.getAttribute('data-seg')]=x.style.getPropertyValue('--i')});
   box.innerHTML=h+'</div>';
   [].forEach.call(box.querySelectorAll('.segctl'),function(x){var o=old[x.getAttribute('data-seg')],n=x.style.getPropertyValue('--i');
@@ -1337,6 +1350,7 @@ document.addEventListener('click',function(ev){
   var e=S.openId?byEntry(S.openId):null;
 
   if(act==='cog'){setSettings(!S.settingsOpen);return}
+  if(act==='installNow'){var ie=window.deskInstall;if(!ie)return;ie.prompt();ie.userChoice.then(function(r){window.deskInstall=null;if(r.outcome==='accepted')toast('Installed. Open it from your home screen');renderSettings()});return}
   if(act==='setTheme'){var nt=t.getAttribute('data-v');document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);renderSettings();layoutMargin();return}
   if(act==='setWho'){var nw=t.getAttribute('data-v');if(nw===S.who)return;S.who=nw;lset('wd-who',nw);S.openId=null;pendingSel=null;render();if(lget('wd-push')&&pushReady()&&Notification.permission==='granted')turnOnPush(true);return}
   if(act==='pushTest'){fetch('/api/push/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who:S.who})}).then(function(r){toast(r.ok?'Test sent. It should arrive in a few seconds.':'Could not send a test.')});return}
@@ -1547,10 +1561,10 @@ setThemeBtn();
     bar.hidden=false;
   }
   function hide(days){bar.hidden=true;if(days)localStorage.setItem(KEY,Date.now()+days*864e5)}
-  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;setTimeout(show,1200)});
-  go.addEventListener('click',async function(){if(!ev)return;ev.prompt();var r=await ev.userChoice;ev=null;hide(r.outcome==='accepted'?0:14)});
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;window.deskInstall=e;if(S.settingsOpen)renderSettings();setTimeout(show,1200)});
+  go.addEventListener('click',async function(){if(!ev)return;ev.prompt();var r=await ev.userChoice;ev=null;window.deskInstall=null;hide(r.outcome==='accepted'?0:14)});
   document.getElementById('installClose').addEventListener('click',function(){hide(14)});
-  addEventListener('appinstalled',function(){hide(0);toast('Installed. Open it from your home screen')});
+  addEventListener('appinstalled',function(){hide(0);window.deskInstall=null;if(S.settingsOpen)renderSettings();toast('Installed. Open it from your home screen')});
   if(ios)setTimeout(show,1500);
 })();
 })();
