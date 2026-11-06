@@ -635,14 +635,15 @@ var CHEERS=['You are a wonderful writer','I believe in you','You can do this','O
  'Keep going, it is getting good','Your voice is your own, and it is lovely','Write the next line, then the next','I am proud of you','Your story deserves to be told',
  'Brave words make the best chapters','You have a gift with words','The page is lucky to have you','Small steps still finish books','Trust your ear for a sentence',
  'Dickens rewrote too','You are further along than you think','Make it true, then make it beautiful','Today is a good day to write'];
+function cheer(){return S.who==='jason'?'A correspondence in prose':CHEERS[Math.floor(Date.now()/600000)%CHEERS.length]}
 function setCheer(){
   var el=document.getElementById('tagline');if(!el)return;
-  var t=CHEERS[Math.floor(Date.now()/600000)%CHEERS.length];
+  var t=cheer();
   if(el.textContent===t)return;
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=t;return}
   el.classList.add('out');setTimeout(function(){el.textContent=t;el.classList.remove('out')},600);
 }
-document.getElementById('tagline').textContent=CHEERS[Math.floor(Date.now()/600000)%CHEERS.length];
+document.getElementById('tagline').textContent=cheer();
 setInterval(setCheer,20000);
 
 /* ---------- views ---------- */
@@ -791,6 +792,7 @@ function viewEntry(e){
 
 /* ---------- render ---------- */
 function render(){
+  setCheer();
   var active=document.activeElement, keep=null;
   if(active&&active.id&&(active.tagName==='TEXTAREA'||active.tagName==='INPUT')){
     keep={id:active.id,a:active.selectionStart,b:active.selectionEnd};
