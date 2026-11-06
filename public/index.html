@@ -376,6 +376,7 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
   .review.wahrev>div:last-child{order:1}
   .review.wahrev .revpanel,.review.wahrev .after{order:2}
 }
+@media (pointer:coarse){.picking #doc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}}
 </style>
 </head>
 <body>
@@ -856,6 +857,7 @@ function render(){
     var el=document.getElementById(keep.id);
     if(el){el.focus();try{el.setSelectionRange(keep.a,keep.b)}catch(x){}}
   }
+  document.body.classList.toggle('picking',!!document.getElementById('bar'));
   updateBar();
   layoutMargin();
   runCounts();
@@ -946,7 +948,33 @@ function updateBar(){
   if(!el)return;
   el.textContent=pendingSel?'“'+pendingSel.quote+'”':'';
 }
+/* Phones: tap words to choose them instead of the browser's selection (which brings up Google search). */
+var lastPtr='mouse',tapAnchor=null;
+document.addEventListener('pointerdown',function(ev){lastPtr=ev.pointerType},true);
+function tapWord(x,y){
+  var doc=document.getElementById('doc'),e=byEntry(S.openId);if(!doc||!e)return null;
+  var cr=document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null,n,o;
+  if(cr){n=cr.startContainer;o=cr.startOffset}
+  else if(document.caretPositionFromPoint){var cp=document.caretPositionFromPoint(x,y);if(!cp)return null;n=cp.offsetNode;o=cp.offset}
+  if(!n||n.nodeType!==3)return null;
+  var sg=n.parentElement&&n.parentElement.closest('.seg');if(!sg||!doc.contains(sg))return null;
+  var text=last(e).text,i=parseInt(sg.getAttribute('data-s'),10)+o,W=/[\w\u00C0-\u024F'’-]/;
+  if(!W.test(text.charAt(i))&&W.test(text.charAt(i-1)))i--;
+  if(!W.test(text.charAt(i)))return null;
+  var a=i,b=i;while(a>0&&W.test(text.charAt(a-1)))a--;while(b<text.length&&W.test(text.charAt(b)))b++;
+  return {start:a,end:b};
+}
+function wordTap(ev){
+  if(lastPtr!=='touch'||!document.getElementById('bar'))return false;
+  var w=tapWord(ev.clientX,ev.clientY),e=byEntry(S.openId);
+  if(!w){pendingSel=null;tapAnchor=null;updateBar();return true}
+  if(pendingSel&&w.start>=pendingSel.start&&w.end<=pendingSel.end){pendingSel=null;tapAnchor=null;updateBar();return true}
+  if(pendingSel&&tapAnchor){var a=Math.min(tapAnchor.start,w.start),b=Math.max(tapAnchor.end,w.end);w={start:a,end:b}}
+  else tapAnchor=w;
+  w.quote=last(e).text.slice(w.start,w.end);pendingSel=w;buzz(6);updateBar();return true;
+}
 document.addEventListener('selectionchange',function(){
+  if(lastPtr==='touch'&&document.getElementById('bar'))return;
   var s=readSelection();
   if(s){clearTimeout(clearTimer);pendingSel=s;updateBar();return}
   var a=document.activeElement;
@@ -1023,7 +1051,7 @@ document.addEventListener('click',function(ev){
   if(act==='mark'){buzz(8);
     var input=document.getElementById('barText');
     var txt=input?input.value.trim():'';
-    if(!pendingSel){toast('Select some words in the text first.');return}
+    if(!pendingSel){toast(lastPtr==='touch'?'Tap some words in the text first.':'Select some words in the text first.');return}
     if(!txt){toast('Type your suggestion first.');return}
     var m={id:newId('m'),type:'note',start:pendingSel.start,end:pendingSel.end,quote:pendingSel.quote,comment:txt};
     var rounds=updateRound(e,function(r){r.marks.push(m)});
@@ -1104,6 +1132,7 @@ document.addEventListener('click',function(ev){
     if(segs.length){var r=segs[0].getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)segs[0].scrollIntoView({behavior:'smooth',block:'center'});
       [].forEach.call(segs,function(x){x.classList.remove('pulse');void x.offsetWidth;x.classList.add('pulse')})}
     return}
+  if(ev.target.closest&&ev.target.closest('#doc')&&wordTap(ev))return;
   var sg=ev.target.closest&&ev.target.closest('#doc .seg.hl');
   if(sg&&getSelection().isCollapsed){var id=(sg.getAttribute('data-m')||'').split(' ')[0],c=document.querySelector('#mainNotes .note[data-mid="'+id+'"]');
     if(c){var cr=c.getBoundingClientRect();if(cr.top<0||cr.bottom>innerHeight)c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}}
