@@ -405,7 +405,7 @@ function historyHtml(e){
 function viewEntry(e){
   var r=last(e);
   var h='<div class="row" style="margin-bottom:12px"><button class="btn alt" data-act="back">Back</button>'
-    +'<span class="pill">'+({sent:'With Jason',returned:'Returned to Wah',revising:'Wah is revising',passed:'Approved'}[e.status])+'</span>'
+    +(e.status==='sent'?'':'<span class="pill">'+({returned:'Returned to Wah',revising:'Wah is revising',passed:'Approved'}[e.status])+'</span>')
     +'<span class="cap">Round '+e.rounds.length+'</span></div>';
 
   var jasonReviews=(S.who==='jason'&&e.status==='sent');
