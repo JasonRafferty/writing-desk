@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ecdb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Writing Desk">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>The Writing Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -477,10 +485,9 @@ function render(){
   who.innerHTML=(S.who==='wah'?'Wah’s desk':'Jason’s desk')+' · <button class="link" data-act="switch">Switch</button>';
 
   var h='';
-  if(!S.db)h+='<p class="banner">Open this page signed in to Claude, from the link Jason shared, so the desk can store your pieces.</p>';
+  if(!S.db)h+='<p class="banner">The desk cannot be reached. Check your connection and reload.</p>';
   else if(!S.ready&&!S.err)h+='<p class="banner">'+(S.slow?'The desk cannot be reached yet. What you see may be out of date.':'Opening the desk…')+'</p>';
   if(S.err)h+='<p class="banner">The desk reported a problem ('+esc(S.err)+'). Reload the page to try again.</p>';
-  if(S.db&&!S.canWrite)h+='<p class="banner">You can read but not write. Ask Jason to share the page with you as a Contributor.</p>';
 
   var e=S.openId?byEntry(S.openId):null;
   if(S.openId&&!e&&S.ready)S.openId=null;
