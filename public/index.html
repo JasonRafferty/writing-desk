@@ -1294,7 +1294,7 @@ setThemeBtn();
   function installed(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
   function snoozed(){return Date.now()<+(localStorage.getItem(KEY)||0)}
   function show(){
-    if(installed()||snoozed())return;
+    if(installed()||snoozed()||!matchMedia('(pointer:coarse)').matches)return;
     if(!ev){if(!ios)return;go.hidden=true;document.getElementById('installNote').textContent='In Safari tap Share, then “Add to Home Screen”'}
     bar.hidden=false;
   }
