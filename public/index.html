@@ -886,7 +886,7 @@ var CHEERS=['You are a wonderful writer','I believe in you','You can do this','O
  'Brave words make the best chapters','You have a gift with words','The page is lucky to have you','Small steps still finish books','Trust your ear for a sentence',
  'Dickens rewrote too','You are further along than you think','Make it true, then make it beautiful','Today is a good day to write'];
 function cheer(){return S.who==='jason'?'A correspondence in prose':CHEERS[Math.floor(Date.now()/600000)%CHEERS.length]}
-function cheerHtml(t){return S.who==='jason'?esc(t):esc(t)+' — Jason'}
+function cheerHtml(t){return S.who==='jason'?esc(t):'<i>'+esc(t)+' — Jason</i>'}
 function setCheer(){
   var el=document.getElementById('tagline');if(!el)return;
   var t=cheer();
