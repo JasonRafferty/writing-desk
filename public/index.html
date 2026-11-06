@@ -413,7 +413,7 @@ button,a,.tile,.pick,[data-act]{touch-action:manipulation}
   body.jlist #approvedBox summary{position:sticky;top:0;background:var(--paper);z-index:1;padding:4px 0}
 }
 /* overall comment as a letter's P.S. */
-.ps{display:block;width:100%;text-align:left;margin-top:18px;padding:8px 4px;background:none;border:0;border-bottom:1px solid var(--rule);font-family:var(--display);font-style:italic;font-size:22px;color:var(--muted);cursor:pointer}
+.ps{display:block;width:100%;text-align:left;margin-top:18px;padding:8px 4px;background:none;border:0;border-bottom:1px solid var(--rule);font-family:var(--display);font-style:italic;font-size:19px;color:var(--muted);cursor:pointer}
 .ps b{font-style:normal;font-weight:500;color:var(--red);margin-right:8px}
 .pso{margin-top:18px;animation:rise .35s ease-out both}
 .psl{font-family:var(--display);font-size:22px;color:var(--red);margin-bottom:4px}
@@ -503,9 +503,9 @@ var pendingSel=null, holdSel=false, clearTimer=null;
 function toast(msg,undo,seal){
   var t=document.getElementById('toast');t.textContent='';var sp=document.createElement('span');sp.className='tmsg';sp.textContent=msg;t.appendChild(sp);if(seal)t.insertAdjacentHTML('afterbegin','<span class="toastseal">'+sealSvg(28)+'</span>');t.classList.toggle('undo',!!undo);
   var bar=document.getElementById('bar');t.style.setProperty('--above',bar&&getComputedStyle(bar).position==='fixed'?bar.offsetHeight+'px':'0px');
-  t.style.setProperty('--life',(undo?5000:2600)+'ms');t.classList.remove('show');void t.offsetWidth;
+  t.style.setProperty('--life',(undo?1500:2600)+'ms');t.classList.remove('show');void t.offsetWidth;
   if(undo){var b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=function(){t.classList.remove('show','undo');undo()};t.appendChild(b)}
-  t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show','undo')},undo?5000:2600)}
+  t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show','undo')},undo?1500:2600)}
 document.getElementById('toast').addEventListener('click',function(ev){if(!ev.target.closest('button'))this.classList.remove('show','undo')});
 function snap(e){var o=JSON.parse(JSON.stringify(e));delete o.id;return o}
 function undoTo(id,old){chain=chain.then(function(){return old?S.db.collection('entries').doc(id).set(old):S.db.collection('entries').doc(id).delete()}).then(function(){toast('Undone.')}).catch(function(){toast('Could not undo.')})}
