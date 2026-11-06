@@ -70,13 +70,14 @@ const pending = new Map();
 const nudged = new Map();
 function statusChanged(id, before, after) {
   if (!after || before === after.status) return;
-  const target = { sent: 'jason', returned: 'wah', passed: 'wah' }[after.status];
+  const byWah = after.status === 'passed' && after.approvedBy === 'wah';
+  const target = byWah ? 'jason' : { sent: 'jason', returned: 'wah', passed: 'wah' }[after.status];
   if (!target) return;
   const words = (after.title || after.rounds?.[0]?.text || '').split(/\s+/).slice(0, 6).join(' ');
   const body = {
     sent: (after.rounds?.length > 1 ? 'Wah revised: ' : 'Wah sent: ') + words,
     returned: 'Jason sent notes on: ' + words,
-    passed: 'Jason approved: ' + words,
+    passed: (byWah ? 'Wah approved: ' : 'Jason approved: ') + words,
   }[after.status];
   clearTimeout(pending.get(id));
   pending.set(id, setTimeout(() => {
