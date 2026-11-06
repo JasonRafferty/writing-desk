@@ -1005,7 +1005,7 @@ function viewEntry(e){
   if(jasonReviews&&e.rounds.length>1){
     h+='<details open class="panel" style="margin-bottom:16px"><summary>What Wah changed</summary><div class="diff">'+diffHtml(e.rounds[e.rounds.length-2].text,r.text)+'</div></details>';
   }
-  if(r.ask)h+='<div class="pso read askread"><div class="psl">Wah asks</div><p>'+esc(r.ask)+'</p><span class="cap">Wah</span></div>';
+  if(r.ask)h+='<div class="pso read askread"><div class="psl">Wah asks</div><p>'+esc(r.ask)+'</p></div>';
   h+='<div class="review'+(wahRevises?' wahrev':'')+'"><div><div class="doc-wrap"><div class="doc'+(r.text.length>180?' long':'')+'" id="doc">'+segs(r.text,r.marks)+'</div>'+(e.status==='passed'?sealSvg(76):'')+'</div>';
   if(jasonReviews){
     var has=last(e).marks.length>0||S.overall.trim()!=='';
