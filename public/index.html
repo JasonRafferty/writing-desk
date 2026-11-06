@@ -255,12 +255,30 @@ summary{text-align:center;color:var(--muted);list-style-position:inside}
   body:has(#bar) main{padding-bottom:150px}
   body:has(#bar) #toast{bottom:140px}
 }
+/* Settings cog */
+.cogwrap{position:relative;margin-left:auto}
+.cog{background:none;border:1px solid transparent;color:var(--muted);padding:6px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.cog:hover,.cog[aria-expanded=true]{color:var(--ink);border-color:var(--rule-strong)}
+#settings{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:340px;background:var(--card);border:1px solid var(--rule-strong);box-shadow:0 14px 30px -12px var(--shadow,rgba(0,0,0,.3));padding:16px 18px;text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink);text-align:left}
+#settings .sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--rule);margin-bottom:6px}
+#settings h3{margin:0 0 8px;font-size:20px}
+#settings .srow{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--rule)}
+#settings .srow:last-child{border-bottom:0}
+#settings .srow>span:first-child{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+#settings .link{font-size:16px;text-transform:none;letter-spacing:0}
+.segctl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--rule-strong)}
+.segctl button{background:var(--card);color:var(--ink);border:0;padding:10px;font:inherit;font-size:16px;cursor:pointer}
+.segctl button+button{border-left:1px solid var(--rule-strong)}
+.segctl button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+@media (max-width:600px){
+  #settings{position:fixed;inset:0;width:auto;top:0;border:0;padding:calc(18px + env(safe-area-inset-top)) 22px 22px;overflow:auto;z-index:50}
+}
 </style>
 </head>
 <body>
 <main>
   <header class="mast">
-    <div class="topline"><span id="who"></span><button class="link" id="themeBtn" data-act="theme" type="button"></button></div>
+    <div class="topline"><span id="who"></span><div class="cogwrap"><button class="cog" id="cogBtn" data-act="cog" type="button" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><div id="settings" hidden></div></div></div>
     <div class="orn"><i></i></div>
     <h1>The Writing Desk</h1>
     <p class="tagline">A correspondence in prose</p>
@@ -277,7 +295,23 @@ summary{text-align:center;color:var(--muted);list-style-position:inside}
 var mem={};
 function lget(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}}
 function effTheme(){var t=document.documentElement.getAttribute('data-theme');if(t==='dark'||t==='light')return t;return window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
-function setThemeBtn(){var b=document.getElementById('themeBtn');if(b)b.textContent=effTheme()==='dark'?'Light mode':'Dark mode'}
+function setThemeBtn(){if(S.settingsOpen)renderSettings()}
+function seg(act,cur,opts){return '<div class="segctl">'+opts.map(function(o){return '<button type="button" data-act="'+act+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}
+function renderSettings(){
+  var box=document.getElementById('settings'),btn=document.getElementById('cogBtn');
+  box.hidden=!S.settingsOpen;btn.setAttribute('aria-expanded',S.settingsOpen?'true':'false');
+  if(!S.settingsOpen)return;
+  var on=lget('wd-push')===S.who&&S.who;
+  var h='<div class="sh"><h3>Settings</h3><button class="link" data-act="cog" type="button">Done</button></div>'
+    +'<div class="srow"><span>Who is at the desk</span>'+seg('setWho',S.who,[['wah','Wah'],['jason','Jason']])+'</div>'
+    +'<div class="srow"><span>Appearance</span>'+seg('setTheme',effTheme(),[['light','Light'],['dark','Dark']])+'</div>'
+    +'<div class="srow"><span>Notifications</span>';
+  if(!S.who)h+='<span class="cap">Choose who you are first.</span>';
+  else if(!pushReady())h+='<span class="cap">'+(/iPhone|iPad/.test(navigator.userAgent)?'Add the desk to your home screen, then open it from there.':'Not available in this browser.')+'</span>';
+  else if(on)h+='<span class="cap">On for this device. <button class="link" data-act="pushTest" type="button">Send a test</button></span>';
+  else h+='<button class="btn" data-act="push" type="button">Turn on</button>';
+  box.innerHTML=h+'</div>';
+}
 function lset(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
@@ -518,9 +552,9 @@ function render(){
   }
   var who=document.getElementById('who');
   var app=document.getElementById('app');
+  if(S.settingsOpen)renderSettings();
   if(!S.who){who.textContent='';app.innerHTML=viewPicker();document.title='The Writing Desk';return}
-  who.innerHTML=(S.who==='wah'?'Wah’s desk':'Jason’s desk')+' · <button class="link" data-act="switch">Switch</button>'
-    +(pushReady()&&lget('wd-push')!==S.who?' · <button class="link" data-act="push">Turn on notifications</button>':'');
+  who.textContent=S.who==='wah'?'Wah’s desk':'Jason’s desk';
 
   var h='';
   if(!S.db)h+='<p class="banner">The desk cannot be reached. Check your connection and reload.</p>';
@@ -676,7 +710,10 @@ document.addEventListener('click',function(ev){
   var act=t.getAttribute('data-act');
   var e=S.openId?byEntry(S.openId):null;
 
-  if(act==='theme'){var nt=effTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);setThemeBtn();return}
+  if(act==='cog'){S.settingsOpen=!S.settingsOpen;renderSettings();return}
+  if(act==='setTheme'){var nt=t.getAttribute('data-v');document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);renderSettings();layoutMargin();return}
+  if(act==='setWho'){var nw=t.getAttribute('data-v');if(nw===S.who)return;S.who=nw;lset('wd-who',nw);S.openId=null;pendingSel=null;render();if(lget('wd-push')&&pushReady()&&Notification.permission==='granted')turnOnPush(true);return}
+  if(act==='pushTest'){fetch('/api/push/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who:S.who})}).then(function(r){toast(r.ok?'Test sent. It should arrive in a few seconds.':'Could not send a test.')});return}
   if(act==='pick'){S.who=t.getAttribute('data-who');lset('wd-who',S.who);S.openId=null;render();if(lget('wd-push')&&pushReady()&&Notification.permission==='granted')turnOnPush(true);return}
   if(act==='push'){turnOnPush(false);return}
   if(act==='switch'){S.who=null;lset('wd-who','');S.openId=null;render();return}
@@ -767,7 +804,11 @@ document.addEventListener('click',function(ev){
   }
 });
 
+document.addEventListener('pointerdown',function(ev){
+  if(S.settingsOpen&&!(ev.target.closest&&ev.target.closest('.cogwrap'))){S.settingsOpen=false;renderSettings()}
+});
 document.addEventListener('keydown',function(ev){
+  if(ev.key==='Escape'&&S.settingsOpen){S.settingsOpen=false;renderSettings();document.getElementById('cogBtn').focus();return}
   if(ev.key==='Enter'&&ev.target.id==='barText'){ev.preventDefault();var b=document.querySelector('#bar [data-act=mark]');if(b)b.click()}
 });
 document.addEventListener('input',function(ev){

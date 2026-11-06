@@ -160,6 +160,17 @@ async function api(req, res, url) {
     }
   }
 
+  if (url.pathname === '/api/push/test' && req.method === 'POST') {
+    try {
+      const { who } = await readBody(req);
+      if (!subs[who]) return send(res, 400, { error: 'unknown person' });
+      notify(who, 'Notifications are working.');
+      return send(res, 200, { ok: true });
+    } catch (e) {
+      return send(res, 400, { error: e.message });
+    }
+  }
+
   if (url.pathname === '/api/entries' && req.method === 'GET') {
     return send(res, 200, Object.entries(entries).map(([id, d]) => ({ id, ...d })));
   }
