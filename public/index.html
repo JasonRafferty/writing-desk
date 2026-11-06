@@ -269,7 +269,7 @@ var S={
   who:lget('wd-who'),
   db:null, ready:false, slow:false, err:null, canWrite:true,
   entries:[], openId:null, composeText:'',
-  drafts:{}, dirty:{}, showApproved:false, confirmWithdraw:null, confirmApprove:null, barText:''
+  drafts:{}, dirty:{}, showApproved:false, confirmWithdraw:null, confirmApprove:null, barText:'', overall:''
 };
 var chain=Promise.resolve();
 var toastTimer=null, loadTimer=null;
@@ -397,7 +397,7 @@ function historyHtml(e){
   for(var i=0;i<e.rounds.length-1;i++){
     var r=e.rounds[i];
     h+='<div class="hist"><h3>Round '+(i+1)+' <span class="cap">sent '+esc(when(r.submittedAt))+'</span></h3>'
-      +'<div class="doc">'+segs(r.text,r.marks)+'</div>'+notesHtml(r.marks,'read')+'</div>';
+      +'<div class="doc">'+segs(r.text,r.marks)+'</div>'+(r.overall?'<p style="white-space:pre-wrap"><b>Overall:</b> '+esc(r.overall)+'</p>':'')+notesHtml(r.marks,'read')+'</div>';
   }
   return h+'</details>';
 }
@@ -419,10 +419,15 @@ function viewEntry(e){
 
   h+='<div class="review"><div><div class="doc" id="doc">'+segs(r.text,r.marks)+'</div>';
   if(jasonReviews){
-    var has=last(e).marks.length>0;
+    var has=last(e).marks.length>0||S.overall.trim()!=='';
+    h+='<div class="panel" style="margin-top:16px"><h3>Your overall view</h3>'
+      +'<textarea id="overall" style="min-height:90px" placeholder="Optional. What you think of the piece as a whole.">'+esc(S.overall)+'</textarea></div>';
     h+='<div class="actions"><button class="btn'+(has?'':' ok')+'" data-act="send">'+(has?'Send back to her':'Approve')+'</button></div>';
   }
 
+  if(!jasonReviews&&r.overall){
+    h+='<div class="panel" style="margin-top:16px"><h3>Jason\'s overall view</h3><p style="margin:0;white-space:pre-wrap">'+esc(r.overall)+'</p></div>';
+  }
   if(wahRevises){
     var d=S.drafts[e.id]!==undefined?S.drafts[e.id]:(e.draft!==undefined&&e.draft!==null&&e.draft!==''?e.draft:r.text);
     h+='<div class="panel" style="margin-top:16px"><h3>Your revision</h3>'
@@ -605,7 +610,7 @@ document.addEventListener('click',function(ev){
   if(act==='theme'){var nt=effTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);setThemeBtn();return}
   if(act==='pick'){S.who=t.getAttribute('data-who');lset('wd-who',S.who);S.openId=null;render();return}
   if(act==='switch'){S.who=null;lset('wd-who','');S.openId=null;render();return}
-  if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText='';render();window.scrollTo(0,0);return}
+  if(act==='open'){S.openId=t.getAttribute('data-id');pendingSel=null;S.confirmWithdraw=null;S.confirmApprove=null;S.barText='';S.overall='';render();window.scrollTo(0,0);return}
   if(act==='back'){S.openId=null;pendingSel=null;render();return}
 
   if(!S.db){toast('The desk is not connected.');return}
@@ -642,10 +647,11 @@ document.addEventListener('click',function(ev){
     return;
   }
   if(act==='send'){
-    if(!last(e).marks.length){
+    var ov=S.overall.trim();
+    if(!last(e).marks.length&&!ov){
       save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.')});
     }else{
-      save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now()})}).then(function(){toast('Sent back to Wah.')});
+      save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now();if(ov)r.overall=ov})}).then(function(){toast('Sent back to Wah.')});
     }
     S.openId=null;pendingSel=null;render();return;
   }
@@ -686,6 +692,11 @@ document.addEventListener('input',function(ev){
   var t=ev.target;
   if(t.id==='composeText')S.composeText=t.value;
   if(t.id==='barText')S.barText=t.value;
+  if(t.id==='overall'){
+    S.overall=t.value;
+    var b=document.querySelector('.actions [data-act=send]'),e=byEntry(S.openId);
+    if(b&&e){var has=last(e).marks.length>0||t.value.trim()!=='';b.textContent=has?'Send back to her':'Approve';b.classList.toggle('ok',!has)}
+  }
   if(t.id==='draftText'){var id=t.getAttribute('data-id');S.drafts[id]=t.value;S.dirty[id]=true}
 });
 document.addEventListener('change',function(ev){
