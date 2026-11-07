@@ -573,7 +573,7 @@ body.reading .mast{min-height:44px}
   <button type="button" class="install-close" id="installClose" aria-label="Not now">×</button>
 </aside>
 
-<script src="db.js"></script>
+<script src="db.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -649,7 +649,7 @@ function newId(p){return p+Date.now().toString(36)+Math.random().toString(36).sl
 function save(id,patch){
   patch.updatedAt=Date.now();
   var ref=S.db.collection('entries').doc(id);
-  chain=chain.then(function(){return ref.update(patch)}).catch(function(e){toast('Could not save: '+(e&&e.message?e.message:'try again'))});
+  chain=chain.then(function(){return ref.update(patch)}).then(function(){return true},function(e){toast('Could not save: '+(e&&e.message?e.message:'try again'));return false});
   return chain;
 }
 
@@ -951,8 +951,8 @@ document.addEventListener('click',function(ev){
   if(!e||a==='close')return;
   if(a==='copy'){try{navigator.clipboard.writeText(last(e).text).then(function(){toast('Copied.')},function(){toast('Copy was refused.')})}catch(x){toast('Copy was refused.')}}
   if(a==='pin'){var p=pins(),i=p.indexOf(id);if(i>=0)p.splice(i,1);else p.unshift(id);lset('wd-pins:'+S.who,JSON.stringify(p));render();toast(i>=0?'Unpinned.':'Pinned to the top.')}
-  if(a==='nudge'){lset('wd-nudge:'+id,String(Date.now()));
-    fetch('api/push/nudge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).then(function(r){toast(r.ok?'Jason has been nudged.':r.status===429?'You nudged him recently.':'Could not nudge.')},function(){toast('Could not nudge.')})}
+  if(a==='nudge'){
+    fetch('api/push/nudge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).then(function(r){if(r.ok)lset('wd-nudge:'+id,String(Date.now()));toast(r.ok?'Jason has been nudged.':r.status===429?'You nudged him recently.':'Could not nudge.')},function(){toast('Could not nudge.')})}
   if(a==='withdraw'&&canWithdraw(e)){var old=snap(e);
     chain=chain.then(function(){return S.db.collection('entries').doc(id).delete()}).then(function(){toast('Withdrawn.',function(){undoTo(id,old)})}).catch(function(){toast('Could not withdraw.')})}
 },true);
@@ -1012,7 +1012,7 @@ function viewWahBoard(){
    +'<textarea id="composeText" placeholder="Paste or write a sentence or paragraph here…">'+esc(S.composeText)+'</textarea>'
    +askBox('new')+sendRow('submitNew','Send','new')+'</div>';
   h+=wahSection('Needs you','Notes from Jason to read and answer.',mine,function(e){
-    var m=last(e).marks,n=m.filter(function(x){return x.resp}).length;
+    var m=last(e).marks,n=m.filter(function(x){return addressed(x,draftOf(e))}).length;
     return e.status==='returned'?m.length+' note'+(m.length===1?'':'s')+' from Jason':n+' of '+m.length+' answered';
   });
   h+=wahSection('With Jason','Waiting for him to look.',theirs,function(e){return e.rounds.length>1?'Round '+e.rounds.length:'Waiting'});
@@ -1164,7 +1164,8 @@ function doPop(){if(!popKey)return;var pk=popKey;popKey=null;[].forEach.call(doc
 function keyOf(el){var n=el.closest('[data-mid]');return [el.getAttribute('data-act'),el.getAttribute('data-v')||el.getAttribute('data-val')||'',n?n.getAttribute('data-mid'):''].join('|')}
 function render(){
   setCheer();
-  var active=document.activeElement, keep=null;
+  var active=document.activeElement, keep=null, unsavedFields={};
+  [].forEach.call(document.querySelectorAll('textarea.reply,textarea[id^="edit-"]'),function(t){unsavedFields[t.id]=t.value});
   if(active&&active.id&&(active.tagName==='TEXTAREA'||active.tagName==='INPUT')){
     keep={id:active.id,a:active.selectionStart,b:active.selectionEnd};
   }
@@ -1178,6 +1179,7 @@ function render(){
 
   var h='';
   var pend=window.deskPending?deskPending():0;
+  if(window.deskSyncError)h+='<p class="banner">Saved changes could not sync: '+esc(window.deskSyncError)+' Your pending changes remain on this device. <button type="button" data-act="exportPending">Download saved changes</button></p>';
   if(!navigator.onLine)h+='<p class="banner offline">You’re offline. Anything you change is kept on this phone and sends when you’re back online.</p>';
   else if(pend)h+='<p class="banner offline">Sending '+pend+' saved change'+(pend===1?'':'s')+'…</p>';
   if(!S.db)h+='<p class="banner">The desk cannot be reached. Check your connection and reload.</p>';
@@ -1194,6 +1196,7 @@ function render(){
   else if(e)h+=viewEntry(e);
   else h+=(S.who==='wah'?viewWahBoard():viewJasonQueue());
   app.innerHTML=h;
+  Object.keys(unsavedFields).forEach(function(id){var t=document.getElementById(id);if(t)t.value=unsavedFields[id]});
   var vk=S.who+'|'+(e?e.id:'board');
   if(vk!==lastView){lastView=vk;app.classList.remove('viewin');if(!vtNow){void app.offsetWidth;app.classList.add('viewin')}}
 
@@ -1381,6 +1384,7 @@ document.addEventListener('click',function(ev){
   var act=t.getAttribute('data-act');
   var e=S.openId?byEntry(S.openId):null;
 
+  if(act==='exportPending'){var blob=new Blob([JSON.stringify(window.deskExportPending(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='writing-desk-pending.json';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000);return}
   if(act==='cog'){setSettings(!S.settingsOpen);return}
   if(act==='installNow'){var ie=window.deskInstall;if(!ie){S.showSteps=true;renderSettings();return}ie.prompt();ie.userChoice.then(function(r){window.deskInstall=null;if(r.outcome==='accepted')toast('Installed. Open it from your home screen');renderSettings()});return}
   if(act==='setTheme'){var nt=t.getAttribute('data-v');document.documentElement.setAttribute('data-theme',nt);lset('wd-theme',nt);renderSettings();layoutMargin();return}
@@ -1403,11 +1407,11 @@ document.addEventListener('click',function(ev){
   if(act==='submitNew'){
     var text=S.composeText.replace(/\s+$/,'');
     if(!text.trim()){toast('Write something first.');return}
-    var now=Date.now(),id=newId('e');
-    var ask=askTake('new'),r0={text:text,submittedAt:now,marks:[]};if(ask)r0.ask=ask;
+    if(S.submitting)return;S.submitting=true;
+    var originalCompose=S.composeText,now=Date.now(),id=newId('e');
+    var ask=askText('new').trim(),r0={text:text,submittedAt:now,marks:[]};if(ask)r0.ask=ask;
     var doc={title:'',status:'sent',createdAt:now,updatedAt:now,draft:'',draftDirty:false,rounds:[r0]};
-    S.composeText='';keep('wd-compose','');
-    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){toast('Sent to Jason.',function(){undoTo(id,null);S.composeText=text;keep('wd-compose',text);if(ask)keep('wd-ask:new',ask);render()})}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))});
+    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){if(S.composeText===originalCompose){S.composeText='';keep('wd-compose','')}if(askText('new').trim()===ask)askTake('new');render();toast(deskPending()?'Saved on this device; waiting to send.':'Sent to Jason.',function(){undoTo(id,null);S.composeText=text;keep('wd-compose',text);if(ask)keep('wd-ask:new',ask);render()})}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))}).finally(function(){S.submitting=false});
     render();return;
   }
 
@@ -1422,9 +1426,8 @@ document.addEventListener('click',function(ev){
     var rounds=updateRound(e,function(r){r.marks.push(m)});
     var sel=window.getSelection();if(sel)sel.removeAllRanges();
     pendingSel=null;
-    S.barText='';keep('wd-bar:'+e.id,'');
-    if(input)input.value='';
-    save(e.id,{rounds:rounds});
+    var markEntry=e.id;
+    save(e.id,{rounds:rounds}).then(function(ok){if(!ok)return;if(S.barText.trim()===txt){S.barText='';keep('wd-bar:'+markEntry,'');render()}});
     return;
   }
   if(act==='rm'){
@@ -1444,9 +1447,8 @@ document.addEventListener('click',function(ev){
   if(act==='saveNote'){
     var nid=t.getAttribute('data-id'),ta1=document.getElementById('edit-'+nid),v=ta1?ta1.value.trim():'';
     if(!v){toast('The note is empty. Use Delete note instead.');return}
-    S.editNote=null;
-    save(e.id,{rounds:updateRound(e,function(r){r.marks.forEach(function(m){if(m.id===nid){m.comment=v;delete m.replacement}})})});
-    render();return;
+    save(e.id,{rounds:updateRound(e,function(r){r.marks.forEach(function(m){if(m.id===nid){m.comment=v;delete m.replacement}})})}).then(function(ok){if(ok){S.editNote=null;render()}});
+    return;
   }
   if(act==='overall'){ev.preventDefault();S.showOverall=true;render();var o=document.getElementById('overall');if(o)o.focus();return}
   if(act==='send'&&!t._anim){
@@ -1456,11 +1458,10 @@ document.addEventListener('click',function(ev){
   }
   if(act==='send'){
     var ov=S.overall.trim(),old=snap(e),sid=e.id,again=function(){undoTo(sid,old)};
-    keep('wd-ov:'+sid,'');keep('wd-bar:'+sid,'');
     if(!last(e).marks.length&&!ov){
-      save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(){toast('Approved.',again,true)});
+      save(e.id,{status:'passed',approvedAt:Date.now()}).then(function(ok){if(!ok)return;keep('wd-ov:'+sid,'');keep('wd-bar:'+sid,'');toast(deskPending()?'Approval saved on this device; waiting to send.':'Approved.',again,true)});
     }else{
-      save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now();if(ov)r.overall=ov})}).then(function(){toast('Sent back to Wah.',again)});
+      save(e.id,{status:'returned',draft:'',draftDirty:false,rounds:updateRound(e,function(r){r.returnedAt=Date.now();if(ov)r.overall=ov})}).then(function(ok){if(!ok)return;keep('wd-ov:'+sid,'');keep('wd-bar:'+sid,'');toast(deskPending()?'Saved on this device; waiting to send.':'Sent back to Wah.',again)});
     }
     S.openId=null;pendingSel=null;render();return;
   }
@@ -1478,10 +1479,10 @@ document.addEventListener('click',function(ev){
   if(act==='wahApprove'&&!t._anim){buzz(18);playThen('stamp',function(){replay('wahApprove')});return}
   if(act==='wahApprove'){
     var fin=draftOf(e).replace(/\s+$/,''),old3=snap(e),sid3=e.id,ra=updateRound(e,function(r){r.marks.forEach(function(m){if(changedIn(m,fin))m.done=true})});
+    if(!fin.trim()){toast('The revision is empty.');return}
     if(fin!==last(e).text)ra.push({text:fin,submittedAt:Date.now(),marks:[]});
-    delete S.drafts[e.id];keep('wd-draft:'+e.id,'');S.editing=null;
-    save(e.id,{status:'passed',approvedBy:'wah',draft:'',draftDirty:false,rounds:ra}).then(function(){toast('Approved.',function(){undoTo(sid3,old3)},true)});
-    closePiece();return;
+    save(e.id,{status:'passed',approvedBy:'wah',draft:'',draftDirty:false,rounds:ra}).then(function(ok){if(!ok)return;delete S.drafts[sid3];keep('wd-draft:'+sid3,'');S.editing=null;toast(deskPending()?'Approval saved on this device; waiting to send.':'Approved.',function(){undoTo(sid3,old3)},true);closePiece()});
+    return;
   }
   if(act==='resp'){buzz(10);
     var id2=t.getAttribute('data-id'),val=t.getAttribute('data-val');
@@ -1495,11 +1496,10 @@ document.addEventListener('click',function(ev){
     var nt=(ta?ta.value:draftOf(e)).replace(/\s+$/,'');
     if(!nt.trim()){toast('The revision is empty.');return}
     var rounds2=updateRound(e,function(r){r.marks.forEach(function(m){if(changedIn(m,nt))m.done=true})});S.editing=null;
-    var ask2=askTake(e.id),nr2={text:nt,submittedAt:Date.now(),marks:[]};if(ask2)nr2.ask=ask2;rounds2.push(nr2);
-    delete S.drafts[e.id];S.dirty[e.id]=false;keep('wd-draft:'+e.id,'');
+    var ask2=askText(e.id).trim(),nr2={text:nt,submittedAt:Date.now(),marks:[]};if(ask2)nr2.ask=ask2;rounds2.push(nr2);
     var old2=snap(e),sid2=e.id;
-    save(e.id,{status:'sent',draft:'',draftDirty:false,rounds:rounds2}).then(function(){toast('Sent back to Jason.',function(){undoTo(sid2,old2)})});
-    closePiece();return;
+    save(e.id,{status:'sent',draft:'',draftDirty:false,rounds:rounds2}).then(function(ok){if(!ok)return;delete S.drafts[sid2];S.dirty[sid2]=false;keep('wd-draft:'+sid2,'');askTake(sid2);toast(deskPending()?'Saved on this device; waiting to send.':'Sent back to Jason.',function(){undoTo(sid2,old2)});closePiece()});
+    return;
   }
   if(act==='withdraw'){
     if(S.confirmWithdraw!==e.id){S.confirmWithdraw=e.id;render();return}

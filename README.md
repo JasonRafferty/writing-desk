@@ -38,3 +38,11 @@ Point a Cloudflare tunnel at the container (for example `http://localhost:8085`)
 Each person presses **Turn on notifications** at the top of the page, once per device. On an iPhone this only appears after the site is added to the home screen (iOS 16.4 or newer). The home-screen icon shows a badge with how many pieces are waiting. Notifications wait 8 seconds so an Undo cancels them. They only work over HTTPS (the Cloudflare tunnel) or on localhost.
 
 The push keys are created on first start in `data/vapid.json`. Keep that file: if it's lost, both of you need to turn notifications on again.
+
+## Saving and recovery
+
+Run `npm test` for storage, validation, concurrency and offline queue regression checks.
+
+Offline changes stay in this browser until the server acknowledges them. If a change conflicts with another device or cannot sync, a banner offers **Download saved changes** so the pending writing can be recovered. Conflicting changes never overwrite the other device automatically.
+
+Keep a backup of the whole data folder, including push keys and subscriptions. If `entries.json` cannot be read or fails validation, the server stops and preserves it; restore a known good backup before restarting.

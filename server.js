@@ -17,7 +17,33 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 let entries = {};
 try {
   entries = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-} catch {}
+} catch (e) {
+  if (e.code !== 'ENOENT') throw new Error('Cannot read entries.json; original file preserved', { cause: e });
+}
+if (!entries || typeof entries !== 'object' || Array.isArray(entries)) throw new Error('Invalid entries store');
+for (const entry of Object.values(entries)) validateEntry(entry);
+
+function validateEntry(e) {
+  const object = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const text = (v) => typeof v === 'string';
+  if (!object(e) || !['sent', 'returned', 'revising', 'passed'].includes(e.status) ||
+      !Array.isArray(e.rounds) || !e.rounds.length) throw new Error('Invalid entry');
+  for (const k of ['title', 'draft', 'approvedBy']) if (e[k] !== undefined && !text(e[k])) throw new Error('Invalid ' + k);
+  for (const k of ['createdAt', 'updatedAt', 'approvedAt']) if (e[k] !== undefined && !Number.isFinite(e[k])) throw new Error('Invalid ' + k);
+  for (const r of e.rounds) {
+    if (!object(r) || !text(r.text) || !r.text.trim() || !Array.isArray(r.marks)) throw new Error('Invalid round');
+    for (const k of ['ask', 'overall']) if (r[k] !== undefined && !text(r[k])) throw new Error('Invalid round ' + k);
+    const ids = new Set();
+    for (const m of r.marks) {
+      if (!object(m) || !text(m.id) || !ID.test(m.id) || ids.has(m.id) || !Number.isInteger(m.start) || !Number.isInteger(m.end) ||
+          !((m.start === -1 && m.end === -1) || (m.start >= 0 && m.end > m.start && m.end <= r.text.length))) throw new Error('Invalid mark');
+      ids.add(m.id);
+      if (m.verdict !== undefined && !['agree', 'keep'].includes(m.verdict)) throw new Error('Invalid verdict');
+      if (m.resp !== undefined && !['accepted', 'declined', 'again'].includes(m.resp)) throw new Error('Invalid response');
+      for (const k of ['quote', 'comment', 'replacement', 'reply', 'type', 'resp', 'verdict']) if (m[k] !== undefined && !text(m[k])) throw new Error('Invalid mark ' + k);
+    }
+  }
+}
 
 function persist() {
   const tmp = FILE + '.tmp';
@@ -196,23 +222,32 @@ async function api(req, res, url) {
   const m = url.pathname.match(/^\/api\/entries\/([^/]+)$/);
   if (!m || !ID.test(m[1])) return send(res, 404, { error: 'not found' });
   const id = m[1];
-  const before = entries[id]?.status;
-
+  let before;
   try {
-    if (req.method === 'PUT') {
-      entries[id] = await readBody(req);
-    } else if (req.method === 'PATCH') {
-      if (!entries[id]) return send(res, 404, { error: 'no such entry' });
-      entries[id] = { ...entries[id], ...(await readBody(req)) };
-    } else if (req.method === 'DELETE') {
-      delete entries[id];
-    } else {
-      return send(res, 405, { error: 'method not allowed' });
+    if (!['PUT', 'PATCH', 'DELETE'].includes(req.method)) return send(res, 405, { error: 'method not allowed' });
+    const body = req.method === 'DELETE' ? {} : await readBody(req);
+    const current = Object.hasOwn(entries, id) ? entries[id] : undefined;
+    before = current?.status;
+    if (req.method === 'PATCH' && !current) return send(res, 404, { error: 'no such entry' });
+    if (Object.hasOwn(body, 'id')) return send(res, 400, { error: 'Entry ID belongs in the URL' });
+    const base = body._base;
+    if (base !== undefined && (!base || typeof base !== 'object' || Array.isArray(base))) return send(res, 400, { error: 'Invalid change precondition' });
+    delete body._base;
+    if (base && Object.entries(base).some(([k, v]) => JSON.stringify(current?.[k] ?? null) !== JSON.stringify(v))) {
+      return send(res, 409, { error: 'This piece changed on another device. Your change is kept on this device; review it before retrying.' });
+    }
+    if (['__proto__', 'constructor', 'prototype'].includes(id)) return send(res, 400, { error: 'Invalid ID' });
+    const candidate = req.method === 'PATCH' ? { ...current, ...body } : body;
+    if (req.method !== 'DELETE') validateEntry(candidate);
+    if (req.method === 'DELETE') delete entries[id];
+    else entries[id] = candidate;
+    try { persist(); } catch (e) {
+      if (current === undefined) delete entries[id]; else entries[id] = current;
+      return send(res, 500, { error: 'Could not save to disk. Your change has not been saved.' });
     }
   } catch (e) {
     return send(res, 400, { error: e.message });
   }
-  persist();
   broadcast();
   statusChanged(id, before, entries[id]);
   send(res, 200, { ok: true });
