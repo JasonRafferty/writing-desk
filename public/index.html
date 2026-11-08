@@ -456,7 +456,9 @@ main{padding-top:max(14px,env(safe-area-inset-top))}
 body:has(#app .pick) .topline{display:none}
 body.reading .mast{min-height:44px}
 /* hold-a-card options sheet */
-.tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.tile *{-webkit-user-select:none;user-select:none}
+html.holding body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tile.held{transform:scale(1.03);box-shadow:0 18px 34px -14px var(--shadow);z-index:2}
 .tile.pinned .t-status::before{content:'Pinned \00B7  ';color:var(--red)}
 #sheet{position:fixed;inset:0;z-index:70}
@@ -959,6 +961,7 @@ function openSheet(id,el){
     h+='<button type="button" data-sh="nudge"'+(wait?' disabled':'')+'>'+(wait?'Nudged':'Nudge Jason')+'</button>';
   }
   if(canWithdraw(e))h+='<button type="button" data-sh="withdraw" class="danger">Withdraw</button>';
+  if(e.status==='passed')h+='<button type="button" data-sh="delete" class="danger">Delete</button>';
   h+='<button type="button" data-sh="close" class="cancel">Cancel</button></div>';
   var w=document.createElement('div');w.id='sheet';w.setAttribute('data-id',id);w.innerHTML=h;document.body.appendChild(w);history.pushState({desk:'sheet'},'');
   requestAnimationFrame(function(){w.classList.add('open')});
@@ -971,10 +974,12 @@ function closeSheet(fromPop){
 }
 document.addEventListener('pointerdown',function(ev){
   var el=ev.target.closest&&ev.target.closest('.tile[data-id]');if(!el||ev.button>0)return;
-  clearTimeout(lp.t);lp={x:ev.clientX,y:ev.clientY,el:el,fired:false,t:setTimeout(function(){lp.fired=true;openSheet(el.getAttribute('data-id'),el)},480)};
+  document.documentElement.classList.add('holding');
+  clearTimeout(lp.t);lp={x:ev.clientX,y:ev.clientY,el:el,fired:false,t:setTimeout(function(){lp.fired=true;try{getSelection().removeAllRanges()}catch(x){}openSheet(el.getAttribute('data-id'),el)},480)};
 });
 document.addEventListener('pointermove',function(ev){if(lp.t&&(Math.abs(ev.clientX-lp.x)>9||Math.abs(ev.clientY-lp.y)>9)){clearTimeout(lp.t);lp.t=null}});
-['pointerup','pointercancel','scroll'].forEach(function(n){document.addEventListener(n,function(){clearTimeout(lp.t);lp.t=null},true)});
+['pointerup','pointercancel','scroll'].forEach(function(n){document.addEventListener(n,function(){clearTimeout(lp.t);lp.t=null;if(n!=='scroll')setTimeout(function(){document.documentElement.classList.remove('holding')},50)},true)});
+document.addEventListener('selectstart',function(ev){if(document.documentElement.classList.contains('holding')||document.getElementById('sheet'))ev.preventDefault()});
 document.addEventListener('contextmenu',function(ev){
   var el=ev.target.closest&&ev.target.closest('.tile[data-id]');if(!el)return;
   ev.preventDefault();if(!lp.fired){lp.fired=true;clearTimeout(lp.t);openSheet(el.getAttribute('data-id'),el)}
@@ -992,6 +997,8 @@ document.addEventListener('click',function(ev){
     fetch('api/push/nudge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).then(function(r){if(r.ok)lset('wd-nudge:'+id,String(Date.now()));toast(r.ok?'Jason has been nudged.':r.status===429?'You nudged him recently.':'Could not nudge.')},function(){toast('Could not nudge.')})}
   if(a==='withdraw'&&canWithdraw(e)){var old=snap(e);
     chain=chain.then(function(){return S.db.collection('entries').doc(id).delete()}).then(function(){toast('Withdrawn.',function(){undoTo(id,old)})}).catch(function(){toast('Could not withdraw.')})}
+  if(a==='delete'&&e.status==='passed'){var old3=snap(e);
+    chain=chain.then(function(){return S.db.collection('entries').doc(id).delete()}).then(function(){toast('Deleted.',function(){undoTo(id,old3)})}).catch(function(){toast('Could not delete.')})}
 },true);
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeSheet()});
 
