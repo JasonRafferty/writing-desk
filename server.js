@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import webpush from 'web-push';
 
@@ -10,8 +11,10 @@ const DATA_DIR = process.env.DATA_DIR || path.join(root, 'data');
 const FILE = path.join(DATA_DIR, 'entries.json');
 const PORT = Number(process.env.PORT || 3000);
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const PHOTO = /^[a-f0-9]{32}\.jpg$/;
+const PHOTOS = path.join(DATA_DIR, 'photos');
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(PHOTOS, { recursive: true });
 
 // shortcut: one JSON file is plenty for two people; swap for SQLite if it ever grows
 let entries = {};
@@ -33,6 +36,7 @@ function validateEntry(e) {
   for (const r of e.rounds) {
     if (!object(r) || !text(r.text) || !r.text.trim() || !Array.isArray(r.marks)) throw new Error('Invalid round');
     for (const k of ['ask', 'overall']) if (r[k] !== undefined && !text(r[k])) throw new Error('Invalid round ' + k);
+    if (r.photos !== undefined && (!Array.isArray(r.photos) || r.photos.length > 20 || !r.photos.every((p) => text(p) && PHOTO.test(p)))) throw new Error('Invalid photos');
     const ids = new Set();
     for (const m of r.marks) {
       if (!object(m) || !text(m.id) || !ID.test(m.id) || ids.has(m.id) || !Number.isInteger(m.start) || !Number.isInteger(m.end) ||
@@ -213,6 +217,30 @@ async function api(req, res, url) {
     } catch (e) {
       return send(res, 400, { error: e.message });
     }
+  }
+
+  if (url.pathname === '/api/photos' && req.method === 'POST') {
+    const chunks = [];
+    let size = 0;
+    for await (const c of req) {
+      size += c.length;
+      if (size > 8_000_000) return send(res, 413, { error: 'Photo too large' });
+      chunks.push(c);
+    }
+    const buf = Buffer.concat(chunks);
+    if (buf[0] !== 0xff || buf[1] !== 0xd8) return send(res, 400, { error: 'Not a JPEG' });
+    const name = crypto.randomBytes(16).toString('hex') + '.jpg';
+    try { fs.writeFileSync(path.join(PHOTOS, name), buf); } catch { return send(res, 500, { error: 'Could not save photo' }); }
+    return send(res, 200, { name });
+  }
+  const pm = url.pathname.match(/^\/api\/photos\/([^/]+)$/);
+  if (pm && req.method === 'GET') {
+    if (!PHOTO.test(pm[1])) return send(res, 404, { error: 'not found' });
+    return fs.readFile(path.join(PHOTOS, pm[1]), (err, data) => {
+      if (err) return send(res, 404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' });
+      res.end(data);
+    });
   }
 
   if (url.pathname === '/api/entries' && req.method === 'GET') {

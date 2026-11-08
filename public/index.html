@@ -507,6 +507,14 @@ body.reading .mast{min-height:44px}
 @media (max-width:600px){.sendrow2{justify-content:space-between}.wsend{flex:none;padding:10px 26px}.askbtn{padding:0 16px}}
 .askbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;border-radius:3px;background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1px var(--rule-strong),0 8px 18px -14px var(--shadow)}
 .askbtn.has{color:var(--ink);box-shadow:inset 0 0 0 1px var(--gold-line),inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--gold-line),0 8px 18px -14px var(--shadow)}
+.photobtn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;border-radius:3px;background:var(--card);color:var(--muted);box-shadow:inset 0 0 0 1px var(--rule-strong),0 8px 18px -14px var(--shadow)}
+.photobtn.has{color:var(--ink);box-shadow:inset 0 0 0 1px var(--gold-line),0 8px 18px -14px var(--shadow)}
+.photobtn small{font-size:13px}
+.photostrip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.photostrip .ph{position:relative;width:72px;height:72px;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--rule-strong)}
+.photostrip img{width:100%;height:100%;object-fit:cover;display:block}
+.photostrip .phdel{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:24px;padding:0;cursor:pointer}
+.photoread .photostrip .ph{width:110px;height:110px}
 .askbox{margin-top:10px;min-height:80px;font-size:18px;font-style:italic;border-left:3px solid var(--gold)}
 .askread{margin:0 0 16px}
 .t-ask{color:var(--red);font-style:italic;text-transform:none;letter-spacing:0}
@@ -986,7 +994,16 @@ function viewPicker(){
 function askText(k){return lget('wd-ask:'+k)||''}
 function askLabel(k){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10l4 4V20.5H5z"/><path d="M15 3.5v4h4M8.5 12h7M8.5 15.5h5"/></svg><span>'+(askText(k).trim()?'Notes ✓':'Notes')+'</span>'}
 function askBox(k){if(!S.askOpen[k]&&!askText(k).trim())return '';return '<textarea class="askbox" id="ask-'+k+'" data-ask="'+k+'" placeholder="Anything you’d like Jason to look at?">'+esc(askText(k))+'</textarea>'}
-function sendRow(act,label,k){return '<div class="row sendrow2"><button class="btn sendbtn wsend" data-act="'+act+'"><svg viewBox="0 0 64 64" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M50 6C34 10 22 24 17 44l4 2C28 28 38 16 50 6z"/><path d="M17 44l-3 10 7-8"/></svg><span>'+label+'</span></button><button type="button" class="btn alt askbtn'+(askText(k).trim()?' has':'')+'" data-act="askToggle" data-k="'+k+'">'+askLabel(k)+'</button></div>'}
+function sendRow(act,label,k){return '<div class="row sendrow2"><button class="btn sendbtn wsend" data-act="'+act+'"><svg viewBox="0 0 64 64" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M50 6C34 10 22 24 17 44l4 2C28 28 38 16 50 6z"/><path d="M17 44l-3 10 7-8"/></svg><span>'+label+'</span></button><button type="button" class="btn alt askbtn'+(askText(k).trim()?' has':'')+'" data-act="askToggle" data-k="'+k+'">'+askLabel(k)+'</button>'+photoBtn(k)+'</div>'+photoStrip(k)}
+function photosOf(k){try{return JSON.parse(lget('wd-photos:'+k)||'[]')}catch(x){return []}}
+function setPhotos(k,a){keep('wd-photos:'+k,a.length?JSON.stringify(a):'')}
+function photoBtn(k){var n=photosOf(k).length;return '<button type="button" class="btn alt photobtn'+(n?' has':'')+'" data-act="photoPick" data-k="'+k+'" aria-label="Attach photos"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h4l1.5-2.5h6l1.5 2.5h4v12h-17z"/><circle cx="12" cy="13" r="3.6"/></svg>'+(n?'<small>'+n+'</small>':'')+'</button><input type="file" accept="image/*" multiple hidden class="photoin" data-k="'+k+'">'}
+function photoStrip(k){var a=photosOf(k);if(!a.length)return '';return '<div class="photostrip">'+a.map(function(n,i){return '<div class="ph"><img src="/api/photos/'+esc(n)+'" alt=""><button type="button" class="phdel" data-act="photoDel" data-k="'+k+'" data-n="'+i+'" aria-label="Remove photo">×</button></div>'}).join('')+'</div>'}
+function photosRead(a){if(!a||!a.length)return '';return '<div class="pso read photoread"><div class="psl">Photos</div><div class="photostrip">'+a.map(function(n){return '<a class="ph" href="/api/photos/'+esc(n)+'" target="_blank" rel="noopener"><img src="/api/photos/'+esc(n)+'" alt="Photo from Wah" loading="lazy"></a>'}).join('')+'</div></div>'}
+function shrinkPhoto(file){return createImageBitmap(file).then(function(b){var sc=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*sc);c.height=Math.round(b.height*sc);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.85)})})}
+function uploadPhotos(k,files){toast('Adding photo'+(files.length>1?'s':'')+'…');
+  return Array.prototype.reduce.call(files,function(p,f){return p.then(function(){return shrinkPhoto(f)}).then(function(blob){return fetch('/api/photos',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob})}).then(function(r){if(!r.ok)throw new Error('upload failed');return r.json()}).then(function(j){setPhotos(k,photosOf(k).concat(j.name))})},Promise.resolve())
+    .then(function(){toast('Photo added.')},function(){toast('Could not add photo. Check the connection and try again.')}).finally(render)}
 function askTake(k){var v=askText(k).trim();keep('wd-ask:'+k,'');delete S.askOpen[k];return v}
 function readTime(t){var w=(t.trim().match(/\S+/g)||[]).length,m=Math.round(w/220);return m<1?'Under a minute':m+' min read'}
 function tile(e,cls,flag){
@@ -1087,6 +1104,7 @@ function viewEntry(e){
     h+='<details open class="panel" style="margin-bottom:16px"><summary>What Wah changed</summary><div class="diff">'+diffHtml(e.rounds[e.rounds.length-2].text,r.text)+'</div></details>';
   }
   if(r.ask)h+='<div class="pso read askread"><div class="psl">Wah asks</div><p>'+esc(r.ask)+'</p></div>';
+  h+=photosRead(r.photos);
   var dtext=r.text,dmarks=r.marks;
   if(wahRevises){dtext=draftOf(e);S.curDraft=dtext;dmarks=remap(r.marks,dtext)}
   h+='<div class="review'+(wahRevises?' wahrev':'')+'"><div>';
@@ -1404,14 +1422,16 @@ document.addEventListener('click',function(ev){
 
   if(act==='askToggle'){var k=t.getAttribute('data-k');if(askText(k).trim()){var ab=document.getElementById('ask-'+k);if(ab)ab.focus();return}
     S.askOpen[k]=!S.askOpen[k];render();var ab2=document.getElementById('ask-'+k);if(ab2)ab2.focus();return}
+  if(act==='photoPick'){var pin=t.parentNode.querySelector('.photoin[data-k="'+t.getAttribute('data-k')+'"]');if(pin)pin.click();return}
+  if(act==='photoDel'){var pk2=t.getAttribute('data-k'),pa=photosOf(pk2);pa.splice(+t.getAttribute('data-n'),1);setPhotos(pk2,pa);render();return}
   if(act==='submitNew'){
     var text=S.composeText.replace(/\s+$/,'');
     if(!text.trim()){toast('Write something first.');return}
     if(S.submitting)return;S.submitting=true;
     var originalCompose=S.composeText,now=Date.now(),id=newId('e');
-    var ask=askText('new').trim(),r0={text:text,submittedAt:now,marks:[]};if(ask)r0.ask=ask;
+    var ask=askText('new').trim(),r0={text:text,submittedAt:now,marks:[]};if(ask)r0.ask=ask;var ph0=photosOf('new');if(ph0.length)r0.photos=ph0;
     var doc={title:'',status:'sent',createdAt:now,updatedAt:now,draft:'',draftDirty:false,rounds:[r0]};
-    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){if(S.composeText===originalCompose){S.composeText='';keep('wd-compose','')}if(askText('new').trim()===ask)askTake('new');render();toast(deskPending()?'Saved on this device; waiting to send.':'Sent to Jason.',function(){undoTo(id,null);S.composeText=text;keep('wd-compose',text);if(ask)keep('wd-ask:new',ask);render()})}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))}).finally(function(){S.submitting=false});
+    chain=chain.then(function(){return S.db.collection('entries').doc(id).set(doc)}).then(function(){if(S.composeText===originalCompose){S.composeText='';keep('wd-compose','')}if(askText('new').trim()===ask)askTake('new');if(ph0.length&&photosOf('new').join()===ph0.join())setPhotos('new',[]);render();toast(deskPending()?'Saved on this device; waiting to send.':'Sent to Jason.',function(){undoTo(id,null);S.composeText=text;keep('wd-compose',text);if(ask)keep('wd-ask:new',ask);render()})}).catch(function(x){toast('Could not send: '+(x&&x.message?x.message:'try again'))}).finally(function(){S.submitting=false});
     render();return;
   }
 
@@ -1496,9 +1516,9 @@ document.addEventListener('click',function(ev){
     var nt=(ta?ta.value:draftOf(e)).replace(/\s+$/,'');
     if(!nt.trim()){toast('The revision is empty.');return}
     var rounds2=updateRound(e,function(r){r.marks.forEach(function(m){if(changedIn(m,nt))m.done=true})});S.editing=null;
-    var ask2=askText(e.id).trim(),nr2={text:nt,submittedAt:Date.now(),marks:[]};if(ask2)nr2.ask=ask2;rounds2.push(nr2);
+    var ask2=askText(e.id).trim(),nr2={text:nt,submittedAt:Date.now(),marks:[]};if(ask2)nr2.ask=ask2;var ph2=photosOf(e.id);if(ph2.length)nr2.photos=ph2;rounds2.push(nr2);
     var old2=snap(e),sid2=e.id;
-    save(e.id,{status:'sent',draft:'',draftDirty:false,rounds:rounds2}).then(function(ok){if(!ok)return;delete S.drafts[sid2];S.dirty[sid2]=false;keep('wd-draft:'+sid2,'');askTake(sid2);toast(deskPending()?'Saved on this device; waiting to send.':'Sent back to Jason.',function(){undoTo(sid2,old2)});closePiece()});
+    save(e.id,{status:'sent',draft:'',draftDirty:false,rounds:rounds2}).then(function(ok){if(!ok)return;delete S.drafts[sid2];S.dirty[sid2]=false;keep('wd-draft:'+sid2,'');askTake(sid2);setPhotos(sid2,[]);toast(deskPending()?'Saved on this device; waiting to send.':'Sent back to Jason.',function(){undoTo(sid2,old2)});closePiece()});
     return;
   }
   if(act==='withdraw'){
@@ -1551,6 +1571,7 @@ document.addEventListener('input',function(ev){
 });
 document.addEventListener('change',function(ev){
   var t=ev.target;
+  if(t.classList.contains('photoin')&&t.files&&t.files.length){uploadPhotos(t.getAttribute('data-k'),t.files);t.value='';return}
   if(t.id==='draftText'&&S.db){var id=t.getAttribute('data-id');save(id,{draft:t.value,draftDirty:true})}
   if(t.classList.contains('reply')&&S.db){
     var e=byEntry(S.openId),rid=t.getAttribute('data-id'),v=t.value.trim();
